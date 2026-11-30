@@ -58,6 +58,20 @@ const details = {
         lesson('free', 11, []),
       ],
     },
+    {
+      id: 2,
+      slug: 'three-d',
+      name: '3D Airmanship',
+      dependsOn: [],
+      lessons: [
+        {
+          ...lesson('pitch', 20, ['associate', 'candidate', 'rpoc']),
+          levelGated: true,
+          levels: ['basic'],
+        },
+        { ...lesson('free-3d', 21, []), levelGated: true, levels: ['basic'] },
+      ],
+    },
   ],
 };
 
@@ -109,6 +123,33 @@ describe('a free seat on a paid lesson', () => {
   });
 });
 
+describe('a free seat on a 3D Airmanship lesson', () => {
+  it('is locked outright: no preview, no material', async () => {
+    const result = await gate('pitch');
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
+    expect(result?.materialLock).toEqual({ kind: 'plan-locked' });
+    expect(result?.videoPreviewSeconds).toBeNull();
+  });
+
+  it('even when the lesson itself is not a paid one', async () => {
+    const result = await gate('free-3d');
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
+  });
+
+  it('even for a pilot with no level', async () => {
+    m.getCurrentLevel.mockResolvedValue(null);
+    const result = await gate('pitch');
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
+    expect(result?.outOfTier).toBeNull();
+  });
+
+  it('opens as usual for a paid seat', async () => {
+    m.seatPlanForCourse.mockResolvedValue('paid');
+    const result = await gate('pitch');
+    expect(result?.lessonLock).toEqual({ kind: 'open' });
+  });
+});
+
 describe('no cap', () => {
   it('on a free lesson, even on a free seat', async () => {
     const result = await gate('free');
@@ -129,5 +170,17 @@ describe('no cap', () => {
     const result = await gate('paid');
     expect(result?.isAdmin).toBe(true);
     expect(result?.videoPreviewSeconds).toBeNull();
+  });
+});
+
+describe('the material response for a plan-locked lesson', () => {
+  it('says the whole lesson is held back, not just its tabs', async () => {
+    const { lockedResponse } = await import('#/lib/lesson-gating');
+    const result = await gate('pitch');
+    if (!result) throw new Error('expected a gate');
+    expect(lockedResponse(result.lessonLock, result.materialLock)).toEqual({
+      locked: true,
+      reason: 'plan-lesson',
+    });
   });
 });

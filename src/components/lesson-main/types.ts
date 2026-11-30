@@ -77,7 +77,10 @@ export type LessonMainState =
       kind: 'locked';
       lessonName: string;
       courseSlug: string;
-      lock: Extract<LockedMaterialResponse, { reason: 'lesson' | 'module' }>;
+      lock: Extract<
+        LockedMaterialResponse,
+        { reason: 'lesson' | 'module' | 'plan-lesson' }
+      >;
     }
   | {
       kind: 'ready';

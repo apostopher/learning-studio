@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react';
 import type { LockedMaterialResponse } from '#/lib/lesson-gating';
-import { lessonLockSentence } from '#/lib/lock-copy';
+import { lessonLockSentence, PLAN_LESSON_SENTENCE } from '#/lib/lock-copy';
 import { PlanLockedNotice } from './plan-locked-notice';
 
 type MaterialLockedProps = {
@@ -26,6 +26,8 @@ export const MaterialLocked = ({ lock, courseSlug }: MaterialLockedProps) => {
         Watch the video to unlock the key points, quiz, and the rest of this
         lesson&rsquo;s material.
       </p>
+    ) : lock.reason === 'plan-lesson' ? (
+      <p className="text-sm text-secondary">{PLAN_LESSON_SENTENCE}</p>
     ) : (
       <>
         <p className="text-sm text-secondary">

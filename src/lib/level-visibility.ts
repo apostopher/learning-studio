@@ -12,6 +12,14 @@ export type LevelFilterableLesson = {
 export type LevelFilterableModule<L> = { lessons: readonly L[] };
 
 /**
+ * Whether a lesson is filed under 3D Airmanship — `levelGated !== false`, the
+ * same test `splitFlagshipModules` groups by, so a payload without the field
+ * counts as 3D Airmanship (gated) everywhere.
+ */
+export const isFlagshipLesson = (lesson: { levelGated?: boolean }): boolean =>
+  lesson.levelGated !== false;
+
+/**
  * `=== false`, not falsy: a payload cached or loaded before the field existed
  * has none, and an unknown lesson stays gated.
  */

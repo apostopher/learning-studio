@@ -326,6 +326,77 @@ describe('CourseSidebarWrapper', () => {
     expect(rollLink?.textContent).toContain('Finish Yaw first');
   });
 
+  it("keeps a free seat's lock but moves its reason out of sight, for screen readers only", async () => {
+    // Same inputs as the test above; only the seat plan differs.
+    offeringMock.mockReturnValue({ data: { startsOn: null, plan: 'free' } });
+    progressMock.mockReturnValue({
+      data: {
+        lessons: [
+          { lessonId: 2, watched: false, done: false, outstanding: [] },
+          { lessonId: 3, watched: false, done: false, outstanding: [] },
+        ],
+        modules: [],
+      },
+    });
+    await renderAt('/', {
+      data: gatedCourse,
+      isLoading: false,
+      isError: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Intermediate/ }));
+    await waitFor(() => {
+      expect(
+        screen
+          .queryAllByRole('link')
+          .some((a) => a.getAttribute('href')?.includes('/lessons/roll')),
+      ).toBe(true);
+    });
+    const rollLink = screen
+      .getAllByRole('link')
+      .find((a) => a.getAttribute('href')?.includes('/lessons/roll'));
+    // Still locked, and still says why to assistive tech…
+    expect(rollLink?.textContent).toContain('Finish Yaw first');
+    expect(rollLink?.querySelector('.lucide-lock')).not.toBeNull();
+    // …but the sentence is not drawn under the row.
+    const reason = within(rollLink as HTMLElement).getByText(
+      /Finish Yaw first/,
+    );
+    expect(reason.className).toBe('sr-only');
+  });
+
+  it('draws the lock reason for a paid seat', async () => {
+    offeringMock.mockReturnValue({ data: { startsOn: null, plan: 'paid' } });
+    progressMock.mockReturnValue({
+      data: {
+        lessons: [
+          { lessonId: 2, watched: false, done: false, outstanding: [] },
+          { lessonId: 3, watched: false, done: false, outstanding: [] },
+        ],
+        modules: [],
+      },
+    });
+    await renderAt('/', {
+      data: gatedCourse,
+      isLoading: false,
+      isError: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Intermediate/ }));
+    await waitFor(() => {
+      expect(
+        screen
+          .queryAllByRole('link')
+          .some((a) => a.getAttribute('href')?.includes('/lessons/roll')),
+      ).toBe(true);
+    });
+    const rollLink = screen
+      .getAllByRole('link')
+      .find((a) => a.getAttribute('href')?.includes('/lessons/roll'));
+    const reason = within(rollLink as HTMLElement).getByText(
+      /Finish Yaw first/,
+    );
+    expect(reason.className).not.toContain('sr-only');
+  });
+
   it('shows an author no lock reason on a row a student would see locked', async () => {
     // Identical inputs to the test above, which proves Roll's row DOES carry
     // "Finish Yaw first" for a learner. Whoever the server flagged
@@ -677,6 +748,51 @@ describe('CourseSidebarWrapper', () => {
       await waitFor(() => {
         expect(screen.getByRole('link', { name: /FIT-2/ })).toBeDefined();
       });
+    });
+
+    const openFitToFly = async () => {
+      fireEvent.click(screen.getByRole('button', { name: /3D Airmanship/ }));
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: /Fit-To-Fly/ }),
+        ).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Fit-To-Fly/ }));
+      await waitFor(() => {
+        expect(screen.getByRole('link', { name: /FIT-2/ })).toBeDefined();
+      });
+    };
+    const rowText = () =>
+      screen.getAllByRole('link').map((a) => a.textContent ?? '');
+
+    it("draws a free seat's 3D lessons as the paid rows, each with a lock and a hidden reason", async () => {
+      offeringMock.mockReturnValue({ data: { startsOn: null, plan: 'paid' } });
+      const paid = await renderAt('/', ready, 'itps');
+      await openFitToFly();
+      const paidRows = rowText();
+      const paidLink = screen.getByRole('link', { name: /FIT-2/ });
+      expect(paidLink.querySelector('.lucide-lock')).toBeNull();
+      paid.unmount();
+
+      offeringMock.mockReturnValue({ data: { startsOn: null, plan: 'free' } });
+      await renderAt('/', ready, 'itps');
+      await openFitToFly();
+      const freeLink = screen.getByRole('link', { name: /FIT-2/ });
+      // The lock icon is the one difference you can see…
+      expect(freeLink.querySelector('.lucide-lock')).not.toBeNull();
+      const reason = within(freeLink).getByText(
+        '3D Airmanship lessons come with the paid plan. Contact your supervisor to upgrade.',
+      );
+      expect(reason.className).toBe('sr-only');
+      // …the same rows, in the same order, otherwise.
+      expect(
+        rowText().map((t) =>
+          t.replace(
+            '3D Airmanship lessons come with the paid plan. Contact your supervisor to upgrade.',
+            '',
+          ),
+        ),
+      ).toEqual(paidRows);
     });
 
     it('shows a pilot with no level the 3D modules read only, under how to get them', async () => {

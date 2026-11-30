@@ -123,6 +123,29 @@ export async function getMyOfferingWindows(
     );
 }
 
+/** `seatPlanForCourse`, for a course named by slug. */
+export async function seatPlanForCourseSlug(
+  userId: string,
+  courseSlug: string,
+): Promise<SeatPlan | null> {
+  const rows = await db
+    .selectDistinct({ plan: offeringUsersTable.plan })
+    .from(offeringUsersTable)
+    .innerJoin(
+      offeringsTable,
+      eq(offeringsTable.id, offeringUsersTable.offeringId),
+    )
+    .innerJoin(coursesTable, eq(coursesTable.id, offeringsTable.courseId))
+    .where(
+      and(
+        eq(offeringUsersTable.userId, userId),
+        eq(coursesTable.slug, courseSlug),
+      ),
+    );
+  if (rows.length === 0) return null;
+  return rows.some((row) => row.plan === 'paid') ? 'paid' : 'free';
+}
+
 /**
  * The user's plan on this course: `paid` when ANY of their seats on its
  * offerings is paid, `free` when every one is free, null when they hold none.

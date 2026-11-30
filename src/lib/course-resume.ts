@@ -120,15 +120,18 @@ export function resolveResumeTarget({
     // deposit a learner forty lessons deep back at lesson one, which reads
     // as the app having lost their progress.
     const hop =
-      lock.kind === 'lesson-locked'
-        ? all.find((c) => c.lesson.slug === lock.lessonSlug)
-        : // module-locked names a module, not a lesson — aim at the first
-          // lesson of it that they can actually open.
-          all.find(
-            (c) =>
-              c.moduleSlug === lock.moduleSlug &&
-              lockOf(c.lesson.slug).kind === 'open',
-          );
+      lock.kind === 'plan-locked'
+        ? // Nothing to finish: only the paid plan opens it.
+          undefined
+        : lock.kind === 'lesson-locked'
+          ? all.find((c) => c.lesson.slug === lock.lessonSlug)
+          : // module-locked names a module, not a lesson — aim at the first
+            // lesson of it that they can actually open.
+            all.find(
+              (c) =>
+                c.moduleSlug === lock.moduleSlug &&
+                lockOf(c.lesson.slug).kind === 'open',
+            );
 
     if (hop && lockOf(hop.lesson.slug).kind === 'open') return toTarget(hop);
   }

@@ -79,8 +79,14 @@ export type GateModule = {
 
 export type GateCourse = { modules: readonly GateModule[] };
 
+/**
+ * `plan-locked`: a free seat on a 3D Airmanship lesson (user, 2026-11-30).
+ * Locked outright, the video included: no preview, nothing finishing another
+ * lesson could open. Only the paid plan does.
+ */
 export type LessonLock =
   | { kind: 'open' }
+  | { kind: 'plan-locked' }
   | {
       kind: 'module-locked';
       moduleSlug: string;
@@ -122,6 +128,8 @@ export type PlanLockedTabs = {
 
 export type LockedMaterialResponse =
   | { locked: true; reason: 'video' }
+  /** The whole lesson is held back for the paid plan (`plan-locked`). */
+  | { locked: true; reason: 'plan-lesson' }
   /** `tabs` is null when the lesson has no material row at all. */
   | { locked: true; reason: 'plan'; tabs: PlanLockedTabs | null }
   | {
@@ -485,6 +493,9 @@ export function lockedResponse(
   lessonLock: LessonLock,
   materialLock: MaterialLock,
 ): LockedMaterialResponse | null {
+  if (lessonLock.kind === 'plan-locked') {
+    return { locked: true, reason: 'plan-lesson' };
+  }
   if (lessonLock.kind === 'module-locked') {
     return {
       locked: true,

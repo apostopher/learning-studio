@@ -28,6 +28,8 @@ type ModuleAccordionProps = {
   lessonPercents: Record<string, number>;
   modulePercents: Record<number, number>;
   lessonLocks: Record<string, LessonLock>;
+  /** See CourseSidebarProps.lockReasonsHidden. */
+  lockReasonsHidden?: boolean;
   lessonRings?: Record<string, LessonRing>;
 };
 
@@ -40,6 +42,7 @@ export const ModuleAccordion = ({
   lessonPercents,
   modulePercents,
   lessonLocks,
+  lockReasonsHidden,
   lessonRings,
 }: ModuleAccordionProps) => (
   <MotionConfig
@@ -66,6 +69,7 @@ export const ModuleAccordion = ({
           modulePercent={modulePercents[module.id] ?? 0}
           lessonPercents={lessonPercents}
           lessonLocks={lessonLocks}
+          lockReasonsHidden={lockReasonsHidden}
           lessonRings={lessonRings}
         />
       ))}

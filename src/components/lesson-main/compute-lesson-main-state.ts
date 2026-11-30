@@ -131,7 +131,9 @@ export const computeLessonMainState = ({
   const materialData = material?.data;
   if (
     materialData?.locked &&
-    (materialData.reason === 'lesson' || materialData.reason === 'module')
+    (materialData.reason === 'lesson' ||
+      materialData.reason === 'module' ||
+      materialData.reason === 'plan-lesson')
   ) {
     return {
       kind: 'locked',
