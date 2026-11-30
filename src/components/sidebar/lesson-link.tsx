@@ -56,6 +56,9 @@ export const LessonLink = ({
   reasonHidden = false,
 }: LessonLinkProps) => {
   const reason = lock ? lockReason(lock, courseSlug) : null;
+  // A 3D lesson closed to this pilot says why on its own page; the same
+  // sentence under every row of the group would only be noise.
+  const reasonOutOfSight = reasonHidden || lock?.kind === 'plan-locked';
 
   const classes = [
     'sidebar-focus-ring',
@@ -89,7 +92,9 @@ export const LessonLink = ({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="break-words">{lesson.name}</span>
         {reason ? (
-          <span className={reasonHidden ? 'sr-only' : 'text-xs text-tertiary'}>
+          <span
+            className={reasonOutOfSight ? 'sr-only' : 'text-xs text-tertiary'}
+          >
             {reason}
           </span>
         ) : null}

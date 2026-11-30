@@ -792,7 +792,7 @@ describe('CourseSidebarWrapper', () => {
       ).toEqual(paidRows);
     });
 
-    it('shows a pilot with no level the 3D modules read only, under how to get them', async () => {
+    it('shows a pilot with no level every 3D module and lesson, each locked', async () => {
       levelMock.mockReturnValue({
         data: { level: null, pendingChange: null },
         isError: false,
@@ -800,34 +800,29 @@ describe('CourseSidebarWrapper', () => {
       await renderAt('/', ready, 'itps');
       // Their own module is open to them as usual.
       expect(screen.getByRole('button', { name: /UAS General/ })).toBeDefined();
+      // The group is padlocked rather than ringed…
       const group = screen.getByRole('button', { name: /3D Airmanship/ });
       expect(group.textContent).toContain('not open to you yet');
-      fireEvent.click(group);
-      await waitFor(() => {
-        expect(
-          screen.getByText(
-            'Contact your supervisor if you want to get 3D certified.',
-          ),
-        ).toBeDefined();
-      });
-      const locked = screen.getByRole('list', {
-        name: '3D Airmanship modules, not open to you yet',
-      });
+      // …but opens onto the real modules and lessons, not a faded names list
+      // (user, 2026-11-30).
+      await openFitToFly();
+      const link = screen.getByRole('link', { name: /FIT-2/ });
+      expect(link.querySelector('.lucide-lock')).not.toBeNull();
+      // The reason reaches screen readers; the page says it in full.
+      const reason = within(link).getByText(
+        'Contact ITPS if you want to get 3D certified.',
+      );
+      expect(reason.className).toBe('sr-only');
       expect(
-        within(locked)
-          .getAllByRole('listitem')
-          .map((li) => li.textContent),
-      ).toEqual(['01Intro & Bkgnd', '02Fit-To-Fly']);
-      // Each row fainter than the last, the last fully gone.
+        screen.queryByText(
+          'Contact your supervisor if you want to get 3D certified.',
+        ),
+      ).toBeNull();
       expect(
-        within(locked)
-          .getAllByRole('listitem')
-          .map((li) => li.style.opacity),
-      ).toEqual(['0.8', '0']);
-      // Names only: nothing in it opens a module or a lesson.
-      expect(within(locked).queryAllByRole('button')).toEqual([]);
-      expect(within(locked).queryAllByRole('link')).toEqual([]);
-      expect(screen.queryByText('FIT-2')).toBeNull();
+        screen.queryByRole('list', {
+          name: '3D Airmanship modules, not open to you yet',
+        }),
+      ).toBeNull();
     });
 
     it('does not group the modules of the 3D Airmanship course itself', async () => {

@@ -11,7 +11,6 @@ import { ArchivedLessonsSection } from './archived-lessons-section';
 import type { ArchivedLesson } from './compute-archived-lessons';
 import type { LessonRing } from './compute-lesson-ring';
 import { CourseSidebarHeader } from './course-sidebar-header';
-import { LockedModulePreview } from './locked-module-preview';
 import { ModuleAccordion } from './module-accordion';
 import { ModuleGroup } from './module-group';
 import {
@@ -81,10 +80,11 @@ type CourseSidebarProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /**
-     * Set when the pilot may open none of them (no level): the modules show
-     * read only and faded under this note, and the ring becomes a padlock.
+     * Set when the pilot may open none of them (no level, or a free seat):
+     * the ring becomes a padlock. The rows themselves carry their locks in
+     * `lessonLocks`.
      */
-    lockedNote?: string;
+    locked?: boolean;
   };
 };
 
@@ -197,30 +197,23 @@ export const CourseSidebar = ({
                     <ModuleGroup
                       label={flagshipGroup.label}
                       percent={
-                        flagshipGroup.lockedNote ? null : flagshipGroup.percent
+                        flagshipGroup.locked ? null : flagshipGroup.percent
                       }
                       open={flagshipGroup.open}
                       onOpenChange={flagshipGroup.onOpenChange}
                     >
-                      {flagshipGroup.lockedNote ? (
-                        <LockedModulePreview
-                          modules={flagshipGroup.modules}
-                          note={flagshipGroup.lockedNote}
-                        />
-                      ) : (
-                        <ModuleAccordion
-                          courseSlug={courseSlug}
-                          modules={flagshipGroup.modules}
-                          openModuleSlug={openModuleSlug}
-                          onOpenChange={onOpenChange}
-                          activeLessonSlug={activeLessonSlug}
-                          lessonPercents={lessonPercents ?? {}}
-                          modulePercents={modulePercents ?? {}}
-                          lessonLocks={lessonLocks ?? {}}
-                          lockReasonsHidden={lockReasonsHidden}
-                          lessonRings={lessonRings}
-                        />
-                      )}
+                      <ModuleAccordion
+                        courseSlug={courseSlug}
+                        modules={flagshipGroup.modules}
+                        openModuleSlug={openModuleSlug}
+                        onOpenChange={onOpenChange}
+                        activeLessonSlug={activeLessonSlug}
+                        lessonPercents={lessonPercents ?? {}}
+                        modulePercents={modulePercents ?? {}}
+                        lessonLocks={lessonLocks ?? {}}
+                        lockReasonsHidden={lockReasonsHidden}
+                        lessonRings={lessonRings}
+                      />
                     </ModuleGroup>
                   </MotionConfig>
                 ) : null}

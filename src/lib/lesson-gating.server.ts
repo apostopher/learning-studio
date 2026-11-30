@@ -190,13 +190,15 @@ export async function evaluateLessonGate({
     );
   }
 
-  // A free seat on a 3D Airmanship lesson: locked outright, video and all
-  // (user, 2026-11-30) — not the 15-second preview a free seat gets on a
-  // paid lesson of the course's own. Before the level checks, so a free
-  // pilot at any level, or none, gets this one answer. Every endpoint that
-  // requires `lessonLock` open refuses it.
+  // A 3D Airmanship lesson closed to this pilot: locked outright, video and
+  // all, the page saying "Contact ITPS if you want to get 3D certified."
+  // (user, 2026-11-30). For a free seat at any level — not the 15-second
+  // preview a free seat gets on a paid lesson of the course's own — and for
+  // a pilot with no level, who once got a bare out-of-tier refusal. Before
+  // the level checks. Every endpoint that requires `lessonLock` open
+  // refuses it.
   if (
-    plan === 'free' &&
+    (plan === 'free' || level === null) &&
     course.courseSlug !== FLAGSHIP_COURSE_SLUG &&
     isFlagshipLesson(target)
   ) {

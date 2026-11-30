@@ -125,14 +125,19 @@ describe('level enforcement', () => {
     expect(result?.lessonLock).toEqual({ kind: 'open' });
   });
 
-  it('still refuses every 3D lesson to a pilot with no level', async () => {
+  it('still refuses every 3D lesson to a pilot with no level: locked outright', async () => {
     m.getCurrentLevel.mockResolvedValue(null);
     const result = await evaluateLessonGate({
       userId: 'u1',
       lessonSlug: 'basic-1',
       courseSlug: 'c1',
     });
-    expect(result?.outOfTier).toEqual({ readOnly: false });
+    // Shown in the sidebar and opened to a page saying how to get certified
+    // (user, 2026-11-30), not a bare out-of-tier refusal.
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
+    expect(result?.materialLock).toEqual({ kind: 'plan-locked' });
+    expect(result?.videoPreviewSeconds).toBeNull();
+    expect(result?.outOfTier).toBeNull();
   });
 
   it('does not let a hidden lesson gate a visible one', async () => {
@@ -304,7 +309,7 @@ describe('strict levels: an untagged lesson, and a pilot with no level', () => {
       lessonSlug: 'basic-1',
       courseSlug: 'c1',
     });
-    expect(result?.outOfTier).toEqual({ readOnly: false });
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
     expect(result?.level).toBeNull();
   });
 
@@ -320,7 +325,9 @@ describe('strict levels: an untagged lesson, and a pilot with no level', () => {
       lessonSlug: 'basic-1',
       courseSlug: 'c1',
     });
-    expect(result?.outOfTier).toEqual({ readOnly: false });
+    // Locked like any other 3D lesson: no archive copy for a pilot with no level.
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
+    expect(result?.outOfTier).toBeNull();
   });
 });
 
