@@ -153,7 +153,7 @@ describe('course staff bypass', () => {
       courseSlug: 'c1',
     });
 
-    expect(result?.outOfTier).not.toBeNull();
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
     expect(result?.isAdmin).toBe(false);
     expect(m.isCourseStaff).toHaveBeenCalledWith('u1', 7);
   });

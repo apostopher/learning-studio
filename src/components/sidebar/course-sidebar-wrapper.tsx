@@ -28,7 +28,6 @@ import {
 import { CourseSidebar } from './course-sidebar';
 import {
   FLAGSHIP_GROUP_LABEL,
-  FLAGSHIP_LOCKED_NOTE,
   flagshipGroupPercent,
   splitFlagshipModules,
 } from './split-flagship-modules';
@@ -256,10 +255,12 @@ export const CourseSidebarWrapper = ({
     // The 3D Airmanship modules go last, under one heading; the counts above
     // still cover every module.
     const { own, flagship } = splitFlagshipModules(modules, courseSlug);
-    // A pilot with no level sees none of the 3D Airmanship lessons, so the
-    // filtered tree has no such modules. The group still shows them, read
-    // only, with how to get them — taken from the UNFILTERED course, names
-    // only (user, 2026-11-27). Never for an author, whose tree is unfiltered.
+    // A pilot with no level may open none of the 3D Airmanship lessons, so
+    // the filtered tree has no such modules. The group still shows every one
+    // of them, from the UNFILTERED course, as ordinary rows, each locked
+    // (user, 2026-11-30; it was a faded names-only list before): the lesson
+    // page says how to get them. Never for an author, whose tree is
+    // unfiltered.
     const noLevel = !viewingAsAuthor && levelQuery.data?.level === null;
     const lockedFlagship =
       noLevel && detailsQuery.data
@@ -280,7 +281,8 @@ export const CourseSidebarWrapper = ({
       lessonCount,
       modules: own,
       flagshipModules: noLevel ? lockedFlagship : flagship,
-      flagshipLocked: noLevel && lockedFlagship.length > 0,
+      // Every 3D lesson is closed to this pilot: rows locked, group padlocked.
+      flagshipLocked: noLevel || freeSeat,
       emptyReason,
     };
   }, [
@@ -293,6 +295,7 @@ export const CourseSidebarWrapper = ({
     detailsQuery.data,
     courseSlug,
     offeringPending,
+    freeSeat,
   ]);
 
   if (derived.status === 'loading' || derived.status === 'error') {
@@ -307,20 +310,18 @@ export const CourseSidebarWrapper = ({
     );
   }
 
-  // A free seat's 3D Airmanship rows carry the plan lock the server applies
-  // (`evaluateLessonGate`), so each shows its lock icon. Not over the
-  // no-level names-only list, which has no rows to lock.
-  const shownLocks: Record<string, LessonLock> =
-    freeSeat && !derived.flagshipLocked
-      ? {
-          ...lessonLocks,
-          ...Object.fromEntries(
-            derived.flagshipModules.flatMap((mod) =>
-              mod.lessons.map((lesson) => [lesson.slug, PLAN_LOCK] as const),
-            ),
+  // The 3D Airmanship rows of a free seat or a pilot with no level carry the
+  // lock the server applies (`evaluateLessonGate`), so each shows its icon.
+  const shownLocks: Record<string, LessonLock> = derived.flagshipLocked
+    ? {
+        ...lessonLocks,
+        ...Object.fromEntries(
+          derived.flagshipModules.flatMap((mod) =>
+            mod.lessons.map((lesson) => [lesson.slug, PLAN_LOCK] as const),
           ),
-        }
-      : lessonLocks;
+        ),
+      }
+    : lessonLocks;
 
   return (
     <CourseSidebar
@@ -366,7 +367,7 @@ export const CourseSidebarWrapper = ({
         ),
         open: flagshipGroupOpen,
         onOpenChange: setFlagshipGroupOpen,
-        lockedNote: derived.flagshipLocked ? FLAGSHIP_LOCKED_NOTE : undefined,
+        locked: derived.flagshipLocked,
       }}
       archivedLessons={archivedLessons}
       archiveSectionOpen={archiveSectionOpen}

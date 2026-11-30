@@ -80,9 +80,10 @@ export type GateModule = {
 export type GateCourse = { modules: readonly GateModule[] };
 
 /**
- * `plan-locked`: a free seat on a 3D Airmanship lesson (user, 2026-11-30).
- * Locked outright, the video included: no preview, nothing finishing another
- * lesson could open. Only the paid plan does.
+ * `plan-locked`: a 3D Airmanship lesson closed to this pilot (user,
+ * 2026-11-30): a free seat, or a pilot with no level. Locked outright, the
+ * video included: no preview, nothing finishing another lesson could open.
+ * Only certification (a level, on a paid seat) does.
  */
 export type LessonLock =
   | { kind: 'open' }
