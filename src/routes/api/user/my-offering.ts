@@ -6,7 +6,7 @@ import {
   learnerPlanForCourseSlug,
 } from '#/db/course-roster-access';
 import { auth } from '#/lib/auth';
-import { httpUrlOrNull } from '#/lib/course-card';
+import { httpUrlOrNull, withUtmSource } from '#/lib/course-card';
 import { pickViewerOffering } from '#/lib/viewer-offering';
 
 /**
@@ -24,7 +24,8 @@ import { pickViewerOffering } from '#/lib/viewer-offering';
  *
  * And `enrollUrl`, for a free plan only: the course's home page, where the
  * bar at the top of the course sends them to enroll (user, 2026-11-30). Null
- * on a paid plan, or when the course has no home page set.
+ * on a paid plan, or when the course has no home page set. Tagged
+ * `utm_source` (`withUtmSource`), so the site knows the visit came from here.
  */
 export async function getMyOfferingHandler(
   request: Request,
@@ -41,10 +42,11 @@ export async function getMyOfferingHandler(
     getMyOfferingWindows(session.user.id, slug),
     learnerPlanForCourseSlug(session.user.id, slug),
   ]);
-  const enrollUrl =
+  const homePageUrl =
     plan === 'free'
       ? httpUrlOrNull((await getCourseCardSource(slug))?.homePageUrl ?? null)
       : null;
+  const enrollUrl = homePageUrl ? withUtmSource(homePageUrl) : null;
   const picked = pickViewerOffering(windows, format(new Date(), 'yyyy-MM-dd'));
   return Response.json({
     startsOn: picked?.startsOn ?? null,

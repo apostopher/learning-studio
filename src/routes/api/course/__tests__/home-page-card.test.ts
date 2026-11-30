@@ -46,10 +46,12 @@ beforeEach(() => {
 describe('getCourseHomePageCardHandler', () => {
   it('builds the card from the course home page the course points at', async () => {
     const res = await getCourseHomePageCardHandler(req());
+    // The server's own read uses the bare address; only the link a person
+    // follows is tagged.
     expect(m.readPageMetaCached).toHaveBeenCalledWith(HOME);
     expect(await res.json()).toEqual({
       card: {
-        url: HOME,
+        url: `${HOME}?utm_source=rmtpstudio`,
         siteName: 'ITPS',
         title: 'Intro to Flight Test',
         description: 'D',
@@ -73,7 +75,7 @@ describe('getCourseHomePageCardHandler', () => {
     m.readPageMetaCached.mockResolvedValue({ ok: false });
     const body = await (await getCourseHomePageCardHandler(req())).json();
     expect(body.card).toEqual({
-      url: HOME,
+      url: `${HOME}?utm_source=rmtpstudio`,
       siteName: 'itpscanada.com',
       title: 'ITPS 2 Week Intro',
       description: null,

@@ -47,7 +47,7 @@ describe('getMyOfferingHandler', () => {
     expect(useMyOfferingSchemaForTest.parse(await res.json())).toEqual({
       startsOn: '2026-11-02',
       plan: 'free',
-      enrollUrl: 'https://itpscanada.com/courses/uas/',
+      enrollUrl: 'https://itpscanada.com/courses/uas/?utm_source=rmtpstudio',
     });
   });
 
@@ -69,7 +69,7 @@ describe('getMyOfferingHandler', () => {
     expect(body).toEqual({
       startsOn: null,
       plan: 'free',
-      enrollUrl: 'https://itpscanada.com/courses/uas/',
+      enrollUrl: 'https://itpscanada.com/courses/uas/?utm_source=rmtpstudio',
     });
   });
 

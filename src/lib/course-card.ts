@@ -7,7 +7,7 @@ import { extractSocialMeta } from '#/lib/news/social-meta';
  * (user, 2026-11-30). Clicking it opens that page.
  */
 export type CourseCard = {
-  /** The course home page, as the admin entered it. Where a click goes. */
+  /** The course home page, tagged `withUtmSource`. Where a click goes. */
   url: string;
   /** Who publishes the page: og:site_name, else the web address. */
   siteName: string;
@@ -80,6 +80,26 @@ export function pageMetaFromHtml(html: string, pageUrl: string): PageMeta {
   };
 }
 
+/** Who sent the visitor, as the marketing site's analytics reads it. */
+export const UTM_SOURCE = 'rmtpstudio';
+
+/**
+ * A link from the app to a course's home page, tagged `utm_source` so the
+ * marketing site's analytics can tell the visit came from here (user,
+ * 2026-11-30). Every other part of the address is kept, and a `utm_source`
+ * the admin already put in the URL is left as they wrote it.
+ *
+ * Only for links a person follows: the server's own read of the page (its
+ * sharing tags) uses the bare address, so it never counts as a visit.
+ */
+export function withUtmSource(url: string): string {
+  const tagged = new URL(url);
+  if (!tagged.searchParams.has('utm_source')) {
+    tagged.searchParams.set('utm_source', UTM_SOURCE);
+  }
+  return tagged.toString();
+}
+
 /** `itpscanada.com` for `https://www.itpscanada.com/courses/…`. */
 export function hostnameOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./i, '');
@@ -106,7 +126,7 @@ export function buildCourseCard({
   course: { name: string; coverImageUrl: string | null };
 }): CourseCard {
   return {
-    url: homePageUrl,
+    url: withUtmSource(homePageUrl),
     siteName: page?.siteName ?? hostnameOf(homePageUrl),
     title: page?.title ?? course.name,
     description: page?.description ?? null,

@@ -5,6 +5,7 @@ import {
   hostnameOf,
   httpUrlOrNull,
   pageMetaFromHtml,
+  withUtmSource,
 } from '#/lib/course-card';
 
 const PAGE =
@@ -72,6 +73,24 @@ describe('pageMetaFromHtml', () => {
   });
 });
 
+describe('withUtmSource', () => {
+  it('tags a link from the app with utm_source', () => {
+    expect(withUtmSource(PAGE)).toBe(`${PAGE}?utm_source=rmtpstudio`);
+  });
+
+  it('keeps the query and fragment the address already has', () => {
+    expect(withUtmSource('https://x.test/c?ref=a#apply')).toBe(
+      'https://x.test/c?ref=a&utm_source=rmtpstudio#apply',
+    );
+  });
+
+  it('leaves a utm_source the admin already set', () => {
+    expect(withUtmSource('https://x.test/c?utm_source=newsletter')).toBe(
+      'https://x.test/c?utm_source=newsletter',
+    );
+  });
+});
+
 describe('buildCourseCard', () => {
   it('uses the page’s own facts when it has them', () => {
     const card = buildCourseCard({
@@ -80,7 +99,7 @@ describe('buildCourseCard', () => {
       course,
     });
     expect(card).toEqual({
-      url: PAGE,
+      url: `${PAGE}?utm_source=rmtpstudio`,
       siteName: 'International Test Pilots School (ITPS)',
       title: 'Introduction to Flight Test - UAS Course | 2 Weeks | ITPS Canada',
       description:
@@ -101,7 +120,7 @@ describe('buildCourseCard', () => {
       course,
     });
     expect(card).toEqual({
-      url: 'https://www.itpscanada.com/x',
+      url: 'https://www.itpscanada.com/x?utm_source=rmtpstudio',
       siteName: 'itpscanada.com',
       title: 'Only a title',
       description: null,
@@ -111,7 +130,7 @@ describe('buildCourseCard', () => {
 
   it('still makes a card from the course when the page could not be read', () => {
     expect(buildCourseCard({ homePageUrl: PAGE, page: null, course })).toEqual({
-      url: PAGE,
+      url: `${PAGE}?utm_source=rmtpstudio`,
       siteName: 'itpscanada.com',
       title: 'ITPS 2 Week Intro',
       description: null,
