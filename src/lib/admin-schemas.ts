@@ -27,6 +27,8 @@ export const adminCourseSummarySchema = z.object({
   description: z.string().nullable(),
   imageUrlAvif: z.string().nullable(),
   imageUrlWebp: z.string().nullable(),
+  // Carried for the same reason as `description`: the edit modal prefills it.
+  homePageUrl: z.string().nullable(),
   updatedAt: z.coerce.date(),
   moduleCount: z.number(),
   lessonCount: z.number(),
@@ -62,6 +64,19 @@ export const createCourseInputSchema = z.object({
   // URL keeps the react-hook-form value type clean (string | undefined).
   imageUrlAvif: z.string().url().optional(),
   imageUrlWebp: z.string().url().optional(),
+  /** The course's page on the marketing site. Empty clears it. */
+  homePageUrl: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z
+      .string()
+      .trim()
+      .max(2000)
+      .url('Enter a full web address, starting with https://')
+      .refine((url) => /^https?:\/\//i.test(url), {
+        message: 'Enter a full web address, starting with https://',
+      })
+      .optional(),
+  ),
 });
 export type CreateCourseInput = z.infer<typeof createCourseInputSchema>;
 
@@ -363,6 +378,8 @@ export const boardCourseSchema = z.object({
   description: z.string().nullable(),
   imageUrlAvif: z.string().nullable(),
   imageUrlWebp: z.string().nullable(),
+  /** For the edit modal's prefill; see `adminCourseSummarySchema`. */
+  homePageUrl: z.string().nullable(),
 });
 export type BoardCourse = z.infer<typeof boardCourseSchema>;
 

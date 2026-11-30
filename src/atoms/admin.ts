@@ -253,6 +253,7 @@ export const editCourseAtom = atom<{
   description: string | null;
   imageUrlAvif: string | null;
   imageUrlWebp: string | null;
+  homePageUrl: string | null;
 } | null>(null);
 /** The course pending deletion (id + name), or null when closed. */
 export const deleteCourseAtom = atom<{ id: number; name: string } | null>(null);

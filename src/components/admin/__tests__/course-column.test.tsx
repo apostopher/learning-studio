@@ -31,6 +31,7 @@ function course(overrides: Partial<BoardCourse> = {}): BoardCourse {
     description: null,
     imageUrlAvif: null,
     imageUrlWebp: null,
+    homePageUrl: null,
     ...overrides,
   };
 }

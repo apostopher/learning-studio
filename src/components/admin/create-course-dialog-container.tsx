@@ -60,6 +60,7 @@ export const CreateCourseDialogContainer = () => {
             onSubmit={handleSubmit}
             registerName={form.register('name')}
             registerDescription={form.register('description')}
+            registerHomePageUrl={form.register('homePageUrl')}
             imageField={
               <ImageUploadFieldContainer
                 pathPrefix="courses"
@@ -88,6 +89,7 @@ export const CreateCourseDialogContainer = () => {
             errors={{
               name: form.formState.errors.name?.message,
               description: form.formState.errors.description?.message,
+              homePageUrl: form.formState.errors.homePageUrl?.message,
             }}
             serverError={
               createCourse.isError

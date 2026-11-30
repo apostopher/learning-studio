@@ -1,14 +1,15 @@
 import { Loader2 } from 'lucide-react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
-import { cn } from '@/lib/cn';
+import { cn } from '#/lib/cn';
 
 interface CreateCourseFormProps {
   onSubmit: React.FormEventHandler<HTMLFormElement>;
   registerName: UseFormRegisterReturn<'name'>;
   registerDescription: UseFormRegisterReturn<'description'>;
+  registerHomePageUrl: UseFormRegisterReturn<'homePageUrl'>;
   /** Cover-image picker (an ImageUploadFieldContainer), rendered by the container. */
   imageField: React.ReactNode;
-  errors: { name?: string; description?: string };
+  errors: { name?: string; description?: string; homePageUrl?: string };
   serverError?: string;
   isPending: boolean;
   onCancel: () => void;
@@ -26,6 +27,7 @@ export const CreateCourseForm = ({
   onSubmit,
   registerName,
   registerDescription,
+  registerHomePageUrl,
   imageField,
   errors,
   serverError,
@@ -101,6 +103,50 @@ export const CreateCourseForm = ({
             className="text-sm text-error-text"
           >
             {errors.description}
+          </p>
+        )}
+      </div>
+
+      {/* Course home page */}
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="course-home-page-url"
+          className="text-sm font-medium text-primary"
+        >
+          Course home page <span className="text-tertiary">(optional)</span>
+        </label>
+        <p id="course-home-page-url-hint" className="text-sm text-secondary">
+          The course&rsquo;s page on your marketing site.
+        </p>
+        <input
+          {...registerHomePageUrl}
+          id="course-home-page-url"
+          type="url"
+          inputMode="url"
+          autoComplete="url"
+          spellCheck={false}
+          placeholder="https://"
+          aria-invalid={!!errors.homePageUrl}
+          aria-describedby={
+            errors.homePageUrl
+              ? 'course-home-page-url-hint course-home-page-url-error'
+              : 'course-home-page-url-hint'
+          }
+          className={cn(
+            inputBase,
+            errors.homePageUrl
+              ? 'border-error-9 focus-visible:ring-error-9 focus-visible:border-error-9'
+              : 'border-gray-6 hover:border-gray-8',
+          )}
+        />
+        {errors.homePageUrl && (
+          <p
+            id="course-home-page-url-error"
+            role="alert"
+            aria-live="polite"
+            className="text-sm text-error-text"
+          >
+            {errors.homePageUrl}
           </p>
         )}
       </div>

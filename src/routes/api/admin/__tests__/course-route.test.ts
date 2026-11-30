@@ -59,6 +59,36 @@ describe('patchCourseHandler', () => {
     );
   });
 
+  it('saves the course home page the admin typed', async () => {
+    const res = await patchCourseHandler(
+      patchReq({ name: 'PPL', homePageUrl: '  https://itps.ca/uas  ' }),
+      '1',
+    );
+    expect(res.status).toBe(200);
+    expect(m.updateCourse).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ homePageUrl: 'https://itps.ca/uas' }),
+    );
+  });
+
+  it('clears the course home page when the field is emptied', async () => {
+    await patchCourseHandler(patchReq({ name: 'PPL', homePageUrl: '' }), '1');
+    expect(m.updateCourse.mock.calls[0][1].homePageUrl).toBeUndefined();
+  });
+
+  it.each([
+    'itps.ca/uas',
+    'ftp://itps.ca/uas',
+    'javascript:alert(1)',
+  ])('400s a home page that is not a web address: %s', async (homePageUrl) => {
+    const res = await patchCourseHandler(
+      patchReq({ name: 'PPL', homePageUrl }),
+      '1',
+    );
+    expect(res.status).toBe(400);
+    expect(m.updateCourse).not.toHaveBeenCalled();
+  });
+
   it('403s when refused, without updating the course', async () => {
     m.requirePermission.mockRejectedValueOnce(new m.ForbiddenError());
     const res = await patchCourseHandler(patchReq(), '1');

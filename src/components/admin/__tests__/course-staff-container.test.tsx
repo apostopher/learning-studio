@@ -46,6 +46,7 @@ const COURSE = {
   description: null,
   imageUrlAvif: null,
   imageUrlWebp: null,
+  homePageUrl: null,
 };
 
 const ROSTER: CourseStaffResponse['staff'] = [

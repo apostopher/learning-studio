@@ -550,6 +550,7 @@ describe('getOrgEditorBoard', () => {
         description: null,
         imageUrlAvif: null,
         imageUrlWebp: null,
+        homePageUrl: null,
       },
       modules: [],
       remixes: [],
@@ -601,6 +602,7 @@ describe('getOrgEditorBoard', () => {
         description: null,
         imageUrlAvif: null,
         imageUrlWebp: null,
+        homePageUrl: null,
       },
       modules: [
         {

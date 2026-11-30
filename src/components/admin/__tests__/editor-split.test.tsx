@@ -136,6 +136,7 @@ describe('the widths those constants stand for', () => {
           description: null,
           imageUrlAvif: null,
           imageUrlWebp: null,
+          homePageUrl: null,
         }}
       >
         <span />
