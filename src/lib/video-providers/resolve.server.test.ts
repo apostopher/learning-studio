@@ -49,6 +49,15 @@ vi.mock('../../integrations/synthesia/videos', () => ({
   SynthesiaRequestError,
 }));
 
+const { ensureSynthesiaPreview } = vi.hoisted(() => ({
+  ensureSynthesiaPreview: vi.fn(),
+}));
+
+vi.mock('./synthesia-preview.server', () => ({
+  ensureSynthesiaPreview,
+  PREVIEW_URL_TTL_SECONDS: 3600,
+}));
+
 import { PlaybackError } from './errors';
 import {
   resolvePlayback,
@@ -631,6 +640,84 @@ describe('resolvePlayback preview', () => {
     const result = await resolvePlayback('mux', 'pb1', muxCreds);
     if (result.status !== 'ready') throw new Error('expected ready');
     expect(signPlaybackId.mock.calls[0][1]).not.toHaveProperty('params');
+    expect(result).not.toHaveProperty('preview');
+  });
+});
+
+describe('resolvePlayback preview — Synthesia', () => {
+  const captioned = {
+    ...availableVideo,
+    download: 'https://cdn.synthesia.io/full.mp4?sig=secret',
+    captions: { srt: null, vtt: 'https://cdn.synthesia.io/full.vtt?sig=x' },
+    thumbnail: { gif: null, image: 'https://cdn.synthesia.io/thumb.jpg' },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getVideoDetails.mockResolvedValue(captioned);
+    getVideoExpiry.mockReturnValue(1800);
+  });
+
+  it('hands a preview the cut clip and cut captions, never the full file', async () => {
+    ensureSynthesiaPreview.mockResolvedValue({
+      url: 'https://blob.example/video-previews/synthesia/vid_1/15s.mp4',
+      captionsVtt:
+        'https://blob.example/video-previews/synthesia/vid_1/15s.vtt',
+    });
+
+    const result = await resolvePlayback('synthesia', 'vid_1', synthesiaCreds, {
+      previewSeconds: 15,
+    });
+    if (result.status !== 'ready') throw new Error('expected ready');
+
+    // The clip maker got the full file to cut from, server-side…
+    expect(ensureSynthesiaPreview).toHaveBeenCalledWith({
+      ref: 'vid_1',
+      sourceUrl: 'https://cdn.synthesia.io/full.mp4?sig=secret',
+      captionsUrl: 'https://cdn.synthesia.io/full.vtt?sig=x',
+      seconds: 15,
+    });
+    // …and the viewer gets only what it made.
+    expect(result.url).toBe(
+      'https://blob.example/video-previews/synthesia/vid_1/15s.mp4',
+    );
+    expect(result.kind).toBe('file');
+    expect(result.captions).toEqual({
+      vtt: 'https://blob.example/video-previews/synthesia/vid_1/15s.vtt',
+    });
+    expect(result.preview).toEqual({ seconds: 15, fullDurationSeconds: null });
+    expect(JSON.stringify(result)).not.toContain('full.mp4');
+    expect(JSON.stringify(result)).not.toContain('full.vtt');
+  });
+
+  it('refuses playback when the clip cannot be made, rather than serve the full file', async () => {
+    ensureSynthesiaPreview.mockRejectedValue(new Error('ffmpeg exit 1'));
+
+    const error = await resolvePlayback('synthesia', 'vid_1', synthesiaCreds, {
+      previewSeconds: 15,
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(PlaybackError);
+    expect((error as PlaybackError).code).toBe('PROVIDER_UNAVAILABLE');
+  });
+
+  it('plays the clip uncaptioned when its captions could not be cut', async () => {
+    ensureSynthesiaPreview.mockResolvedValue({
+      url: 'https://blob.example/clip.mp4',
+      captionsVtt: null,
+    });
+    const result = await resolvePlayback('synthesia', 'vid_1', synthesiaCreds, {
+      previewSeconds: 15,
+    });
+    if (result.status !== 'ready') throw new Error('expected ready');
+    expect(result.captions).toBeNull();
+  });
+
+  it('cuts nothing for a full playback', async () => {
+    const result = await resolvePlayback('synthesia', 'vid_1', synthesiaCreds);
+    if (result.status !== 'ready') throw new Error('expected ready');
+    expect(ensureSynthesiaPreview).not.toHaveBeenCalled();
+    expect(result.url).toBe('https://cdn.synthesia.io/full.mp4?sig=secret');
     expect(result).not.toHaveProperty('preview');
   });
 });

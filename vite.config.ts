@@ -40,7 +40,14 @@ export default defineConfig({
     themePlugin(),
     tailwindcss(),
     tanstackStart(),
-    nitro(),
+    nitro({
+      // ffmpeg-static locates its binary beside its own index.js. Bundled,
+      // that path points into the server chunk and the binary is never
+      // copied, so it must stay an external, traced package — which copies
+      // the whole package, binary included, into the function. Used to cut
+      // free-seat preview clips (`synthesia-preview.server.ts`).
+      traceDeps: ['ffmpeg-static'],
+    }),
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),
   ],

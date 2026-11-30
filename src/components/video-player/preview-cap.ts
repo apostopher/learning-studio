@@ -5,7 +5,8 @@ import type { VideoPreview } from './types';
  * opening), pure so they can be tested without rendering the player.
  *
  * On Mux the stream itself ends near the cap; these hold the player to the
- * cap exactly, and are the only cap on a Synthesia file.
+ * cap exactly. On Synthesia the server serves a clip of the opening (see
+ * `synthesia-preview.server.ts`); these hold the player to the cap exactly.
  */
 
 /** Slack for "at the cap": `timeupdate` lands every ~250ms. */
