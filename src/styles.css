@@ -801,8 +801,10 @@
     justify-content: center;
     padding: calc(var(--spacing) * 4);
     background: color-mix(in oklab, var(--color-gray-1) 92%, transparent);
+    /* The standard property only: the CSS minifier adds the -webkit- prefix
+       itself, and with both written it kept just the prefixed one, which
+       Chrome ignores (shipped without a blur, 2026-11-30). */
     backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
   }
 
   .video-player .vp-preview-ended-content {
