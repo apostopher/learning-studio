@@ -41,7 +41,7 @@ const SAFE_REF = /^[A-Za-z0-9_-]+$/;
 export function previewPathname(
   ref: string,
   seconds: number,
-  ext: 'mp4' | 'vtt',
+  ext: 'mp4' | 'vtt' | 'json',
 ): string {
   if (!SAFE_REF.test(ref)) {
     throw new Error(`Refusing to build a preview path for video id "${ref}"`);
@@ -199,8 +199,22 @@ export async function cutVideoOpening(
   }
 }
 
+/**
+ * The whole video's length, read from ffmpeg's report of the source's header
+ * (a few byte-range reads, not a download). Null when it cannot be read.
+ */
+export async function probeSourceDuration(
+  sourceUrl: string,
+): Promise<number | null> {
+  const report = await runFfmpeg(['-i', sourceUrl], sourceUrl, {
+    anyExit: true,
+  });
+  return clipDurationFromProbe(report);
+}
+
 export type PreviewDeps = {
   cut: typeof cutVideoOpening;
+  probe: typeof probeSourceDuration;
   /** The stored blob's URL, or null when there is none. */
   find: (pathname: string) => Promise<string | null>;
   store: (
@@ -213,6 +227,7 @@ export type PreviewDeps = {
 
 const defaultDeps: PreviewDeps = {
   cut: cutVideoOpening,
+  probe: probeSourceDuration,
   find: async (pathname) => {
     try {
       return (await head(pathname)).url;
@@ -254,6 +269,47 @@ async function previewCaptions(
 }
 
 /**
+ * The whole video's length, so the player's bar can show all of it with the
+ * held-back rest in red (user, 2026-11-30). Read from the source once and
+ * stored beside the clip (`15s.json`), so later viewers pay nothing for it;
+ * clips cut before this existed get theirs on their next play.
+ * Best-effort: null plays the preview with the bar at its own length.
+ */
+async function previewFullDuration(
+  ref: string,
+  sourceUrl: string,
+  seconds: number,
+  deps: PreviewDeps,
+): Promise<number | null> {
+  try {
+    const pathname = previewPathname(ref, seconds, 'json');
+    const existing = await deps.find(pathname);
+    if (existing) {
+      const res = await deps.fetchImpl(existing);
+      if (res.ok) {
+        const stored: unknown = await res.json();
+        const value =
+          typeof stored === 'object' && stored !== null
+            ? (stored as { fullDurationSeconds?: unknown }).fullDurationSeconds
+            : undefined;
+        if (typeof value === 'number' && value > 0) return value;
+      }
+    }
+    const probed = await deps.probe(sourceUrl);
+    if (probed === null) return null;
+    await deps.store(
+      pathname,
+      JSON.stringify({ fullDurationSeconds: probed }),
+      'application/json',
+    );
+    return probed;
+  } catch (error) {
+    console.error(`Preview duration failed for Synthesia ${ref}:`, error);
+    return null;
+  }
+}
+
+/**
  * The clip (cut and stored on first use) and its cut captions. Throws when
  * the clip cannot be made: the caller must refuse playback rather than fall
  * back to the full file. Captions are best-effort, as everywhere else: a
@@ -272,7 +328,11 @@ export async function ensureSynthesiaPreview(
     seconds: number;
   },
   deps: PreviewDeps = defaultDeps,
-): Promise<{ url: string; captionsVtt: string | null }> {
+): Promise<{
+  url: string;
+  captionsVtt: string | null;
+  fullDurationSeconds: number | null;
+}> {
   const pathname = previewPathname(ref, seconds, 'mp4');
   const url =
     (await deps.find(pathname)) ??
@@ -282,13 +342,19 @@ export async function ensureSynthesiaPreview(
       'video/mp4',
     ));
 
-  let captionsVtt: string | null = null;
-  if (captionsUrl) {
-    try {
-      captionsVtt = await previewCaptions(ref, captionsUrl, seconds, deps);
-    } catch (error) {
-      console.error(`Preview captions failed for Synthesia ${ref}:`, error);
-    }
-  }
-  return { url, captionsVtt };
+  const [captionsVtt, fullDurationSeconds] = await Promise.all([
+    captionsUrl
+      ? previewCaptions(ref, captionsUrl, seconds, deps).catch(
+          (error: unknown) => {
+            console.error(
+              `Preview captions failed for Synthesia ${ref}:`,
+              error,
+            );
+            return null;
+          },
+        )
+      : null,
+    previewFullDuration(ref, sourceUrl, seconds, deps),
+  ]);
+  return { url, captionsVtt, fullDurationSeconds };
 }

@@ -77,7 +77,7 @@ describe('getLessonMaterialHandler', () => {
     expect(getCourseLessonMaterial.mock.calls).toEqual([['b', 7]]);
   });
 
-  it('reports the video gate without any material content', async () => {
+  it('reports the video gate with the tab list and no material content', async () => {
     evaluateLessonGate.mockResolvedValue({
       ...openGate,
       materialLock: { kind: 'video-locked' },
@@ -86,10 +86,18 @@ describe('getLessonMaterialHandler', () => {
     const res = await getLessonMaterialHandler(req());
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ locked: true, reason: 'video' });
+    // Which tabs exist, so the strip shows each one locked before the
+    // video is watched (user, 2026-11-30).
+    expect(body).toEqual({
+      locked: true,
+      reason: 'video',
+      tabs: { hasQuiz: false, hasBodyText: true, extraTab: undefined },
+    });
     // Content must be structurally absent, not nulled — a nulled flat shape
     // leaks every column added to lesson_material later.
-    expect(getCourseLessonMaterial).not.toHaveBeenCalled();
+    expect(body).not.toHaveProperty('material');
+    expect(JSON.stringify(body)).not.toContain('body"');
+    expect(recordLessonVisit).not.toHaveBeenCalled();
   });
 
   it('names the blocking lesson when the lesson gate fails', async () => {

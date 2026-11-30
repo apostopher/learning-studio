@@ -20,6 +20,7 @@ describe('PlanLockedMaterial', () => {
   it('shows every tab the lesson has, each named as locked', () => {
     render(
       <PlanLockedMaterial
+        reason="plan"
         tabs={tabs}
         courseSlug="c"
         transcriptUsable={false}
@@ -34,6 +35,7 @@ describe('PlanLockedMaterial', () => {
   it('says why behind whichever tab is open', () => {
     render(
       <PlanLockedMaterial
+        reason="plan"
         tabs={tabs}
         courseSlug="c"
         transcriptUsable={false}
@@ -45,9 +47,27 @@ describe('PlanLockedMaterial', () => {
     expect(panel.textContent).toContain('paid plan');
   });
 
+  it('before the video is watched, says watching it opens each tab', () => {
+    render(
+      <PlanLockedMaterial
+        reason="video"
+        tabs={tabs}
+        courseSlug="c"
+        transcriptUsable={false}
+      />,
+    );
+    const names = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(names.every((name) => name?.endsWith(', locked'))).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: /Quiz/ }));
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('Watch the video to unlock Quiz.');
+    expect(panel.textContent).not.toContain('paid plan');
+  });
+
   it('offers no Quiz tab on a lesson without one', () => {
     render(
       <PlanLockedMaterial
+        reason="plan"
         tabs={{ ...tabs, hasQuiz: false }}
         courseSlug="c"
         transcriptUsable={false}

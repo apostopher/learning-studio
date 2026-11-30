@@ -133,10 +133,15 @@ export const LessonMaterialWrapper = ({
         </LessonDebriefSection>
       ) : null;
     case 'locked':
-      // A paid lesson on a free seat: the whole tab strip, each tab locked.
-      if (state.lock.reason === 'plan' && state.lock.tabs) {
+      // A paid lesson on a free seat, or a video not yet watched: the whole
+      // tab strip, each tab locked and saying why.
+      if (
+        (state.lock.reason === 'plan' || state.lock.reason === 'video') &&
+        state.lock.tabs
+      ) {
         return (
           <PlanLockedMaterial
+            reason={state.lock.reason}
             tabs={state.lock.tabs}
             courseSlug={courseSlug}
             transcriptUsable={transcriptUsable}

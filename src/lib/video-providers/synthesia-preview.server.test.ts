@@ -69,16 +69,29 @@ describe('previewPathname', () => {
   });
 });
 
-function fakeDeps(stored: Record<string, string> = {}) {
-  const store = vi.fn(async (pathname: string, _body: Buffer | string) => {
+function fakeDeps(
+  stored: Record<string, string> = {},
+  storedBodies: Record<string, string> = {},
+) {
+  const store = vi.fn(async (pathname: string, body: Buffer | string) => {
     stored[pathname] = `https://blob.example/${pathname}`;
+    storedBodies[stored[pathname]] = String(body);
     return stored[pathname];
   });
   const deps = {
     cut: vi.fn(async () => Buffer.from('clip')),
+    probe: vi.fn(async (): Promise<number | null> => 853.5),
     find: vi.fn(async (pathname: string) => stored[pathname] ?? null),
     store,
-    fetchImpl: vi.fn(async () => new Response(VTT)),
+    // A stored length is read back from its blob URL; anything else is the
+    // source's captions.
+    fetchImpl: vi.fn(async (url: string | URL | Request) =>
+      String(url).endsWith('.json')
+        ? new Response(storedBodies[String(url)] ?? '', {
+            status: storedBodies[String(url)] ? 200 : 404,
+          })
+        : new Response(VTT),
+    ),
   } satisfies PreviewDeps;
   return deps;
 }
@@ -108,21 +121,58 @@ describe('ensureSynthesiaPreview', () => {
       url: 'https://blob.example/video-previews/synthesia/vid_1/15s.mp4',
       captionsVtt:
         'https://blob.example/video-previews/synthesia/vid_1/15s.vtt',
+      fullDurationSeconds: 853.5,
     });
+    // The whole video's length, read from the source and kept for next time.
+    expect(deps.probe).toHaveBeenCalledWith(input.sourceUrl);
+    expect(deps.store).toHaveBeenCalledWith(
+      'video-previews/synthesia/vid_1/15s.json',
+      JSON.stringify({ fullDurationSeconds: 853.5 }),
+      'application/json',
+    );
   });
 
-  it('reuses a stored clip without cutting again', async () => {
-    const deps = fakeDeps({
-      'video-previews/synthesia/vid_1/15s.mp4': 'https://blob.example/old.mp4',
-      'video-previews/synthesia/vid_1/15s.vtt': 'https://blob.example/old.vtt',
-    });
+  it('reuses a stored clip and its stored length without cutting or probing again', async () => {
+    const deps = fakeDeps(
+      {
+        'video-previews/synthesia/vid_1/15s.mp4':
+          'https://blob.example/old.mp4',
+        'video-previews/synthesia/vid_1/15s.vtt':
+          'https://blob.example/old.vtt',
+        'video-previews/synthesia/vid_1/15s.json':
+          'https://blob.example/old.json',
+      },
+      { 'https://blob.example/old.json': '{"fullDurationSeconds":120.25}' },
+    );
     const result = await ensureSynthesiaPreview(input, deps);
     expect(deps.cut).not.toHaveBeenCalled();
+    expect(deps.probe).not.toHaveBeenCalled();
     expect(deps.store).not.toHaveBeenCalled();
     expect(result).toEqual({
       url: 'https://blob.example/old.mp4',
       captionsVtt: 'https://blob.example/old.vtt',
+      fullDurationSeconds: 120.25,
     });
+  });
+
+  it('gives a clip cut before lengths were kept its length on the next play', async () => {
+    const deps = fakeDeps({
+      'video-previews/synthesia/vid_1/15s.mp4': 'https://blob.example/old.mp4',
+    });
+    const result = await ensureSynthesiaPreview(input, deps);
+    expect(deps.cut).not.toHaveBeenCalled();
+    expect(result.fullDurationSeconds).toBe(853.5);
+  });
+
+  it('still plays the clip when the length cannot be read', async () => {
+    const deps = fakeDeps();
+    deps.probe.mockResolvedValue(null);
+    const result = await ensureSynthesiaPreview(input, deps);
+    expect(result.fullDurationSeconds).toBeNull();
+    expect(result.url).toContain('15s.mp4');
+    expect(deps.store.mock.calls.some(([p]) => p.endsWith('.json'))).toBe(
+      false,
+    );
   });
 
   it('throws when the clip cannot be cut, so nothing falls back to the full file', async () => {

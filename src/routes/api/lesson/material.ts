@@ -125,11 +125,12 @@ export async function getLessonMaterialHandler(
       gate.lessonLock,
       gate.materialLock,
     );
-    if (locked?.reason === 'plan') {
+    if (locked?.reason === 'plan' || locked?.reason === 'video') {
       // Which tabs the lesson has, and nothing of what is in them: the
-      // learner sees the whole strip, each tab locked.
+      // learner sees the whole strip, each tab locked (a paid lesson on a
+      // free seat, or a video not yet watched).
       const material = await getCourseLessonMaterial(lessonSlug, gate.courseId);
-      const planLocked: MaterialPayload = {
+      const withTabs: MaterialPayload = {
         ...locked,
         tabs: material
           ? {
@@ -139,7 +140,7 @@ export async function getLessonMaterialHandler(
             }
           : null,
       };
-      return Response.json(planLocked);
+      return Response.json(withTabs);
     }
     if (locked) return Response.json(locked);
 

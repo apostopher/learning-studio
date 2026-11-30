@@ -323,7 +323,7 @@ describe('computeLessonMainState', () => {
       lessonSlug: 'l-1',
       video: { data: undefined, isError: false },
       material: {
-        data: { locked: true, reason: 'video' },
+        data: { locked: true, reason: 'video', tabs: null },
         isLoading: false,
       },
       onRetryCourse,
@@ -503,7 +503,7 @@ describe('computeLessonMainState', () => {
       lessonSlug: 'l-1',
       video: { data: undefined, isError: false },
       material: {
-        data: { locked: true, reason: 'video' },
+        data: { locked: true, reason: 'video', tabs: null },
         isLoading: false,
       },
       onRetryCourse,
