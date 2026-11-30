@@ -835,6 +835,26 @@
     background: color-mix(in oklab, var(--color-gray-1) 72%, transparent);
   }
 
+  /* The message's own panel: solid enough that the text reads the same over
+     any frame, however busy (user, 2026-11-30). Blurs what shows through. */
+  .video-player .vp-locked-scrim .vp-locked-card {
+    inline-size: fit-content;
+    max-inline-size: min(100%, 32rem);
+    padding-block: calc(var(--spacing) * 5);
+    padding-inline: calc(var(--spacing) * 6);
+    border-radius: var(--radius-lg, 0.5rem);
+    background: color-mix(in oklab, var(--color-gray-12) 88%, transparent);
+    box-shadow: 0 8px 32px color-mix(in oklab, black 35%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .dark .video-player .vp-locked-scrim .vp-locked-card {
+    background: color-mix(in oklab, var(--color-gray-1) 88%, transparent);
+    box-shadow:
+      0 8px 32px color-mix(in oklab, black 35%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-gray-12) 12%, transparent);
+  }
+
   .video-player .vp-locked-icon {
     display: flex;
     align-items: center;

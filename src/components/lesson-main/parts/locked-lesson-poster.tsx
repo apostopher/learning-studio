@@ -35,7 +35,7 @@ export const LockedLessonPoster = ({
       ) : null}
       {/* biome-ignore lint/a11y/useSemanticElements: role=status is the live-region semantic; <output> would carry irrelevant form-control semantics */}
       <div role="status" className="vp-locked-scrim">
-        <div className="vp-preview-ended-content">
+        <div className="vp-preview-ended-content vp-locked-card">
           <span className="vp-locked-icon">
             <Lock className="size-6" aria-hidden="true" />
           </span>
