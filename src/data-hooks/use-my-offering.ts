@@ -6,8 +6,16 @@ import { SeatPlanSchema } from '#/types';
 const myOfferingSchema = z.object({
   /** `YYYY-MM-DD`; null when the user is on no offering of the course. */
   startsOn: z.string().nullable(),
-  /** The user's seat plan on the course; null when on no offering. */
+  /**
+   * The plan the user takes the course on: their seat's, or `free` when
+   * exploring it without one. Null when they may not take it.
+   */
   plan: SeatPlanSchema.nullable(),
+  /**
+   * Where a free plan goes to enroll: the course's home page. Null on a paid
+   * plan, or when the course has none.
+   */
+  enrollUrl: z.string().nullable(),
 });
 
 /** The response schema, exported so the endpoint's test parses with it. */

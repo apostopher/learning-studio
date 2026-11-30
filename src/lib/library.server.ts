@@ -4,7 +4,7 @@ import {
   getCourseIdentityBySlug,
 } from '#/db/course';
 import { getCourseProgress } from '#/db/course-progress';
-import { isSubscribedToCourse } from '#/db/lesson-access';
+import { getCourseAccess } from '#/db/lesson-access';
 import { getLibraryForCourse } from '#/db/library';
 import { getCurrentLevel } from '#/db/user-levels';
 import { toGateCourse, watchedLessonSlugs } from '#/lib/lesson-gating-inputs';
@@ -50,9 +50,9 @@ export async function getLibraryForUser({
   const course = await getCourseIdentityBySlug(courseSlug);
   if (!course) return null;
 
-  const [roles, subscribed] = await Promise.all([
+  const [roles, { rostered, subscribed }] = await Promise.all([
     getUserRoleNames(userId),
-    isSubscribedToCourse(userId, course.id),
+    getCourseAccess(userId, course.id),
   ]);
   // See `viewsCourseAsAuthor`: staff on their course, and an owner/admin on
   // a course they are not rostered on.
@@ -60,7 +60,7 @@ export async function getLibraryForUser({
     userId,
     roles,
     courseId: course.id,
-    rostered: subscribed,
+    rostered,
   });
   if (!viewingAsAuthor && !subscribed) return { adminBypass: false, files: [] };
 

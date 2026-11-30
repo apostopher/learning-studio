@@ -9,11 +9,12 @@ import { hasAdminAccess } from '#/lib/admin-schemas';
  * Whether the user may use Viper: the chat bubble, its video call, and the
  * onboarding interview. Viper is a paid feature (user, 2026-11-28).
  *
- * Refused only to someone on the schedule with no paid seat anywhere: every
- * seat they hold is FREE. Anyone with one paid seat keeps Viper everywhere;
+ * Refused to anyone with no paid seat anywhere: every seat they hold is
+ * FREE, or they hold none. Anyone with one paid seat keeps Viper everywhere;
  * so do admins, owners and course staff, who use it to author and check.
- * Someone on no offering at all is not a free student, and is not refused
- * here (they have no course to use it in anyway).
+ * Someone on no offering at all once kept it, having no course to use it in;
+ * now they can explore every active course as a free seat (user, 2026-11-30),
+ * so they are a free student and are refused like one.
  */
 export async function hasViperAccess(userId: string): Promise<boolean> {
   const [roles, isStaff, seats] = await Promise.all([
@@ -28,9 +29,9 @@ export async function hasViperAccess(userId: string): Promise<boolean> {
   return viperAllowedForSeats(seats.map((seat) => seat.plan));
 }
 
-/** The seat half of the rule, pure: no seats, or any paid seat, allows. */
+/** The seat half of the rule, pure: only a paid seat allows. */
 export function viperAllowedForSeats(plans: readonly string[]): boolean {
-  return plans.length === 0 || plans.includes('paid');
+  return plans.includes('paid');
 }
 
 /** The one refusal every Viper endpoint sends a free user. */

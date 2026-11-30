@@ -19,6 +19,11 @@ const myCourseSchema = z.object({
   imageUrlWebp: z.string().nullable(),
   percent: z.number(),
   resume: resumeSchema,
+  /**
+   * `paid`/`author`: under "Your courses". `free` (a free seat, or exploring
+   * without one): under "Explore courses", marked Preview.
+   */
+  access: z.enum(['paid', 'free', 'author']),
 });
 
 export type MyCourse = z.infer<typeof myCourseSchema>;

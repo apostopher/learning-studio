@@ -3,6 +3,8 @@ import { db } from '#/db';
 import { isPinOf } from '#/db/course-lesson-content';
 import { courseModuleIds } from '#/db/course-modules';
 import {
+  isExplorableCourse,
+  isExplorableCourseBySlug,
   isOnCourseRoster,
   isOnCourseRosterBySlug,
 } from '#/db/course-roster-access';
@@ -201,15 +203,54 @@ export async function getCourseSlugForCourseId(
 }
 
 /**
- * Whether the user may take the course: they are on one of its offerings
- * (`#/db/course-roster-access`). The name predates the schedule deciding;
- * enrolment rows no longer count (user, 2026-11-27).
+ * How the user may take a course. `rostered`: they are on one of its
+ * offerings (`#/db/course-roster-access`; the schedule decides, enrolment
+ * rows no longer count, user 2026-11-27). `subscribed`: they may open it at
+ * all, rostered or exploring it as a free seat (`explorableCourseIds`, user
+ * 2026-11-30).
+ *
+ * Both, because they answer different questions: `subscribed` lets a learner
+ * in, while the author bypass (`viewsCourseAsAuthor`) must read `rostered`,
+ * or an admin would lose it on every course they can merely explore.
+ */
+export type CourseAccess = { rostered: boolean; subscribed: boolean };
+
+export async function getCourseAccess(
+  userId: string,
+  courseId: number,
+): Promise<CourseAccess> {
+  if (await isOnCourseRoster(userId, courseId)) {
+    return { rostered: true, subscribed: true };
+  }
+  return {
+    rostered: false,
+    subscribed: await isExplorableCourse(userId, courseId),
+  };
+}
+
+/** `getCourseAccess`, for a caller that has only the slug. */
+export async function getCourseAccessBySlug(
+  userId: string,
+  courseSlug: string,
+): Promise<CourseAccess> {
+  if (await isOnCourseRosterBySlug(userId, courseSlug)) {
+    return { rostered: true, subscribed: true };
+  }
+  return {
+    rostered: false,
+    subscribed: await isExplorableCourseBySlug(userId, courseSlug),
+  };
+}
+
+/**
+ * Whether the user may take the course: rostered on it, or exploring it as a
+ * free seat (`getCourseAccess`). The name predates the schedule deciding.
  */
 export async function isSubscribedToCourse(
   userId: string,
   courseId: number,
 ): Promise<boolean> {
-  return isOnCourseRoster(userId, courseId);
+  return (await getCourseAccess(userId, courseId)).subscribed;
 }
 
 /** `isSubscribedToCourse`, for a caller that has only the slug. */
@@ -217,7 +258,7 @@ export async function isSubscribedToCourseSlug(
   userId: string,
   courseSlug: string,
 ): Promise<boolean> {
-  return isOnCourseRosterBySlug(userId, courseSlug);
+  return (await getCourseAccessBySlug(userId, courseSlug)).subscribed;
 }
 
 /**

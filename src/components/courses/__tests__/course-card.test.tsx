@@ -47,6 +47,7 @@ const course = {
   imageUrlWebp: null,
   percent: 42,
   resume: { kind: 'none', reason: 'no-lessons' } as const,
+  access: 'paid' as const,
 };
 
 describe('CourseCard', () => {
@@ -122,5 +123,15 @@ describe('CourseCard', () => {
     const { container } = await renderInRouter(<CourseCard course={course} />);
     const spinner = container.querySelector('.course-card__spinner');
     expect(spinner?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('marks a course taken free as a Preview', async () => {
+    await renderInRouter(<CourseCard course={{ ...course, access: 'free' }} />);
+    expect(screen.getByText('Preview')).toBeTruthy();
+  });
+
+  it('does not mark a paid or authored course', async () => {
+    await renderInRouter(<CourseCard course={course} />);
+    expect(screen.queryByText('Preview')).toBeNull();
   });
 });

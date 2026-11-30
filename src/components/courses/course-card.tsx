@@ -35,7 +35,15 @@ export const CourseCard = ({ course }: CourseCardProps) => {
       {...linkProps}
       className="group flex flex-col overflow-hidden rounded-xl border border-gray-6 bg-gray-2 transition-colors hover:border-gray-8"
     >
-      <div className="aspect-video w-full overflow-hidden bg-gray-3">
+      <div className="relative aspect-video w-full overflow-hidden bg-gray-3">
+        {/* Taken free: a free seat, or a course explored without one. The
+            whole course opens, but paid lessons play their first 15 seconds
+            (user, 2026-11-30). */}
+        {course.access === 'free' ? (
+          <span className="absolute start-3 [inset-block-start:0.75rem] z-10 rounded-full bg-accent-9 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-accent-contrast uppercase">
+            Preview
+          </span>
+        ) : null}
         {hasCover ? (
           <OptimizedPicture
             avifUrl={course.imageUrlAvif}

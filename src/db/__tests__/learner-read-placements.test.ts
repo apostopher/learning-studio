@@ -235,7 +235,10 @@ vi.mock('#/db/user-levels', () => ({
 // is its own module, stubbed here like the other db helpers.
 vi.mock('#/db/course-roster-access', () => ({
   rosteredCourseIds: () => ({}),
+  explorableCourseIds: () => ({}),
   getRosteredCourseSlugs: async () => [],
+  getExplorableCourseSlugs: async () => [],
+  getSeatPlansByCourse: async () => new Map(),
 }));
 vi.mock('#/db/course-staff', () => ({
   getStaffCourseIds: vi.fn().mockResolvedValue(new Set()),
