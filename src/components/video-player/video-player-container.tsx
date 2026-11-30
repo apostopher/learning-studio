@@ -17,9 +17,12 @@ import {
   requestReattach,
 } from './media-failure';
 import {
+  applyPreviewFade,
   clampToPreview,
+  endPreviewFade,
   hasReachedPreviewCap,
   previewPlayFrom,
+  setChosenVolume,
 } from './preview-cap';
 import {
   applyRestorePoint,
@@ -346,6 +349,37 @@ export const VideoPlayerContainer = ({
     };
   }, []);
 
+  // A preview's sound fades out over its last seconds (user, 2026-11-30).
+  // Per frame while playing, not on `timeupdate`: that fires only ~4 times a
+  // second, which would step the volume down audibly. Any pause, the cap's
+  // included, puts the learner's volume back.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    let frame = 0;
+    const tick = () => {
+      applyPreviewFade(v, previewRef.current);
+      frame = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      endPreviewFade(v);
+    };
+    v.addEventListener('play', start);
+    v.addEventListener('pause', stop);
+    v.addEventListener('ended', stop);
+    return () => {
+      stop();
+      v.removeEventListener('play', start);
+      v.removeEventListener('pause', stop);
+      v.removeEventListener('ended', stop);
+    };
+  }, []);
+
   const seekTo = (time: number) => {
     const v = videoRef.current;
     if (!v || !Number.isFinite(time)) return;
@@ -450,10 +484,10 @@ export const VideoPlayerContainer = ({
         break;
       case 'ArrowUp':
         v.muted = false;
-        v.volume = Math.min(1, state.volume + 0.1);
+        setChosenVolume(v, Math.min(1, state.volume + 0.1));
         break;
       case 'ArrowDown':
-        v.volume = Math.max(0, state.volume - 0.1);
+        setChosenVolume(v, Math.max(0, state.volume - 0.1));
         break;
       case 'm':
       case 'M':
@@ -491,7 +525,7 @@ export const VideoPlayerContainer = ({
       const v = videoRef.current;
       if (!v) return;
       v.muted = false;
-      v.volume = Math.max(0, Math.min(1, volume));
+      setChosenVolume(v, Math.max(0, Math.min(1, volume)));
     },
     onMuteToggle: () => {
       const v = videoRef.current;
