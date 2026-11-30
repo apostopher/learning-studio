@@ -8,6 +8,7 @@ import { useSetAtom } from 'jotai';
 import { type RefObject, useEffect, useRef } from 'react';
 import { videoPlayerStateAtomFamily } from './atoms';
 import { resolveHasCaptions } from './media-failure';
+import { chosenVolume } from './preview-cap';
 import type { VideoPlayerState } from './types';
 
 const HIDE_DELAY_MS = 2000;
@@ -41,8 +42,10 @@ export const useVideoPlayer = (
     const onPlay = () =>
       patch({ paused: false, hasPlayedOnce: true, status: 'ready' });
     const onPause = () => patch({ paused: true });
+    // The learner's volume, not a preview fade's lowered one (`chosenVolume`):
+    // the slider must not slide down on its own as a preview ends.
     const onVolumeChange = () =>
-      patch({ volume: video.volume, muted: video.muted });
+      patch({ volume: chosenVolume(video), muted: video.muted });
     const onRateChange = () => patch({ playbackRate: video.playbackRate });
     const onProgress = () => {
       const ranges = video.buffered;
