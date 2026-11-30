@@ -10,6 +10,10 @@ import { muxCredentialSchema } from './mux';
 import { checkMuxApiToken } from './mux-api.server';
 import { captionsVttUrl, type MuxCaptionsLookup } from './mux-captions';
 import { synthesiaCredentialSchema } from './synthesia';
+import {
+  ensureSynthesiaPreview,
+  PREVIEW_URL_TTL_SECONDS,
+} from './synthesia-preview.server';
 import type { ProviderId } from './types';
 
 export interface Playback {
@@ -48,8 +52,10 @@ export interface Playback {
    * not be read (the player then shows the preview's own length).
    *
    * On Mux the cap is enforced by the stream itself: the token carries an
-   * `asset_end_time` claim, so the manifest holds nothing past it. Synthesia
-   * serves one file, so there the player's stop is the only cap.
+   * `asset_end_time` claim, so the manifest holds nothing past it. On
+   * Synthesia `url` is a clip of the opening cut by the server
+   * (`synthesia-preview.server.ts`), and `captions` is cut to match: the full
+   * file's URL never reaches a preview.
    */
   preview?: { seconds: number; fullDurationSeconds: number | null };
 }
@@ -246,6 +252,35 @@ export async function resolvePlayback(
   // getVideoExpiry already returns seconds-remaining. Clamp: a pre-signed URL
   // that is already past its Expires would otherwise report a negative TTL,
   // which the field's name promises it never is.
+  if (previewSeconds !== undefined) {
+    let clip: Awaited<ReturnType<typeof ensureSynthesiaPreview>>;
+    try {
+      clip = await ensureSynthesiaPreview({
+        ref,
+        sourceUrl: details.download,
+        captionsUrl: details.captions?.vtt ?? null,
+        seconds: previewSeconds,
+      });
+    } catch (error) {
+      // Refuse rather than fall back to `details.download`: that would hand
+      // a free seat the whole video. Transient (ffmpeg, Blob), so retryable.
+      console.error(`Synthesia preview clip failed for ${ref}:`, error);
+      throw new PlaybackError(
+        'PROVIDER_UNAVAILABLE',
+        'The preview clip could not be prepared.',
+        { cause: error },
+      );
+    }
+    return {
+      status: 'ready',
+      url: clip.url,
+      kind: 'file',
+      expiresInSeconds: PREVIEW_URL_TTL_SECONDS,
+      poster: details.thumbnail.image ?? null,
+      captions: clip.captionsVtt ? { vtt: clip.captionsVtt } : null,
+      preview: { seconds: previewSeconds, fullDurationSeconds: null },
+    };
+  }
   const remaining = getVideoExpiry(details.download);
   return {
     status: 'ready',
@@ -256,9 +291,6 @@ export async function resolvePlayback(
     // `captions` may be absent outright, not just null-valued — see the field's
     // note in types.ts. Absent means no subtitles, which is what null encodes.
     captions: details.captions?.vtt ? { vtt: details.captions.vtt } : null,
-    ...(previewSeconds === undefined
-      ? {}
-      : { preview: { seconds: previewSeconds, fullDurationSeconds: null } }),
   };
 }
 
