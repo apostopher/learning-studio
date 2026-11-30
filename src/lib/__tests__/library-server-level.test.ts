@@ -22,6 +22,12 @@ vi.mock('#/db/course-progress', () => ({
 }));
 vi.mock('#/db/lesson-access', () => ({
   isSubscribedToCourse: m.isSubscribedToCourse,
+  // Rostered whenever subscribed, unless a test says otherwise: an explorer
+  // (subscribed, not rostered) is set up by mocking this directly.
+  getCourseAccess: vi.fn(async (userId: string, courseId: number) => {
+    const subscribed = await m.isSubscribedToCourse(userId, courseId);
+    return { rostered: subscribed, subscribed };
+  }),
 }));
 vi.mock('#/db/library', () => ({
   getLibraryForCourse: m.getLibraryForCourse,

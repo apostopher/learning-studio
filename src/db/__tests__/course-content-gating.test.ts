@@ -53,7 +53,15 @@ vi.mock('#/db/schema', () => ({
 vi.mock('#/db/course', () => ({ getCourseDetailsWithCache }));
 vi.mock('#/db/course-progress', () => ({ getCourseProgress }));
 vi.mock('#/db/admin', () => ({ getUserRoleNames }));
-vi.mock('#/db/lesson-access', () => ({ isSubscribedToCourseSlug }));
+vi.mock('#/db/lesson-access', () => ({
+  isSubscribedToCourseSlug,
+  // Rostered whenever subscribed: the old shortcut these tests were written
+  // against. An explorer is set up by mocking this directly.
+  getCourseAccessBySlug: vi.fn(async (userId: string, slug: string) => {
+    const subscribed = await isSubscribedToCourseSlug(userId, slug);
+    return { rostered: subscribed, subscribed };
+  }),
+}));
 // The course-staff bypass runs for every non-admin, and the real module
 // would reach for the `db` stub above with a chain it does not implement.
 vi.mock('#/db/course-staff', () => ({ isCourseStaff }));

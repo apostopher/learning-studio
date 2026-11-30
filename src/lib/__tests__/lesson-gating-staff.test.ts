@@ -30,6 +30,7 @@ vi.mock('#/db/user-levels', () => ({ getCurrentLevel: m.getCurrentLevel }));
 // an admin here reads as the course's author.
 vi.mock('#/db/course-roster-access', () => ({
   seatPlanForCourse: async () => 'paid',
+  learnerPlanForCourse: async () => 'paid',
   isOnCourseRoster: async () => false,
   isOnCourseRosterBySlug: async () => false,
 }));

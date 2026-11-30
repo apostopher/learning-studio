@@ -1,10 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { format } from 'date-fns';
+import { getCourseCardSource } from '#/db/course';
 import {
   getMyOfferingWindows,
-  seatPlanForCourseSlug,
+  learnerPlanForCourseSlug,
 } from '#/db/course-roster-access';
 import { auth } from '#/lib/auth';
+import { httpUrlOrNull } from '#/lib/course-card';
 import { pickViewerOffering } from '#/lib/viewer-offering';
 
 /**
@@ -14,10 +16,15 @@ import { pickViewerOffering } from '#/lib/viewer-offering';
  * previewing, say — and for a slug that names no course, so the answer says
  * nothing about which courses exist.
  *
- * Also `plan`, the user's seat plan on the course (`seatPlanForCourse`), so
- * the sidebar can draw a free seat's locked rows without their reason
- * sentences (user, 2026-11-30); null on no offering. Only the user's own rows are read: the
- * user comes from the session, never the query string.
+ * Also `plan`, the plan the user takes the course on (`learnerPlanForCourse`:
+ * their seat's, or `free` when exploring it without one), so the sidebar can
+ * draw a free seat's locked rows without their reason sentences (user,
+ * 2026-11-30); null when they may not take it. Only the user's own rows are
+ * read: the user comes from the session, never the query string.
+ *
+ * And `enrollUrl`, for a free plan only: the course's home page, where the
+ * bar at the top of the course sends them to enroll (user, 2026-11-30). Null
+ * on a paid plan, or when the course has no home page set.
  */
 export async function getMyOfferingHandler(
   request: Request,
@@ -32,10 +39,18 @@ export async function getMyOfferingHandler(
   }
   const [windows, plan] = await Promise.all([
     getMyOfferingWindows(session.user.id, slug),
-    seatPlanForCourseSlug(session.user.id, slug),
+    learnerPlanForCourseSlug(session.user.id, slug),
   ]);
+  const enrollUrl =
+    plan === 'free'
+      ? httpUrlOrNull((await getCourseCardSource(slug))?.homePageUrl ?? null)
+      : null;
   const picked = pickViewerOffering(windows, format(new Date(), 'yyyy-MM-dd'));
-  return Response.json({ startsOn: picked?.startsOn ?? null, plan });
+  return Response.json({
+    startsOn: picked?.startsOn ?? null,
+    plan,
+    enrollUrl,
+  });
 }
 
 export const Route = createFileRoute('/api/user/my-offering')({

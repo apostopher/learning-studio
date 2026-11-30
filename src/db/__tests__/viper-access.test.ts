@@ -16,7 +16,7 @@ describe('viperAllowedForSeats', () => {
     expect(viperAllowedForSeats(['free', 'paid'])).toBe(true);
     expect(viperAllowedForSeats(['paid'])).toBe(true);
   });
-  it('does not refuse someone on no offering at all', () => {
-    expect(viperAllowedForSeats([])).toBe(true);
+  it('refuses someone on no offering at all: they explore as a free student', () => {
+    expect(viperAllowedForSeats([])).toBe(false);
   });
 });

@@ -333,6 +333,19 @@
        order. The bar would then show through their backdrops. */
   }
 
+  /* EnrollBar's button: white with the bar's own colour as its text, the
+     same pair (and contrast) as the bar's white text, inverted. */
+  .alert-bar .enroll-bar__button {
+    color: var(--color-alert-bar);
+    &:hover {
+      background-color: color-mix(in oklab, white 90%, var(--color-alert-bar));
+    }
+    &:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+  }
+
   /* Reserves space for AlertBar on /app and /admin/* (both mount this same
      AppHeader; AppShell's /course/* family reserves its own space instead —
      see .app-shell's padding-block-start). Padding, not margin: this

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { getUserRoleNames } from '#/db/admin';
 import { getCourseDetailsWithCache } from '#/db/course';
-import { isSubscribedToCourseSlug } from '#/db/lesson-access';
+import { getCourseAccessBySlug } from '#/db/lesson-access';
 import { auth } from '#/lib/auth';
 import type { LearnerCourseDetails } from '#/lib/course-details-shape';
 import { toLearnerCourseDetails } from '#/lib/course-details-shape';
@@ -56,9 +56,9 @@ export async function getCourseDetailsHandler(
     return new Response('Slug is required', { status: 400 });
   }
 
-  const [roles, subscribed] = await Promise.all([
+  const [roles, { rostered, subscribed }] = await Promise.all([
     getUserRoleNames(session.user.id),
-    isSubscribedToCourseSlug(session.user.id, slug),
+    getCourseAccessBySlug(session.user.id, slug),
   ]);
   // Asked for every non-admin, subscribers included — not only for the
   // strangers the guard below would otherwise refuse. The answer is not just
@@ -74,7 +74,7 @@ export async function getCourseDetailsHandler(
     userId: session.user.id,
     roles,
     courseSlug: slug,
-    rostered: subscribed,
+    rostered,
   });
   // A `subject-expert`/`course-manager` reads the tree of the course they are
   // staffed on; on any other course they are refused exactly as any other

@@ -23,6 +23,7 @@ const m = vi.hoisted(() => ({
   getStaffCourseSlugs: vi.fn(),
   getStaffCourseIds: vi.fn(),
   getRosteredCourseSlugs: vi.fn(),
+  getExplorableCourseSlugs: vi.fn(),
   getUserRoleNames: vi.fn(),
 }));
 
@@ -58,7 +59,10 @@ vi.mock('@/integrations/upstash/redis', () => ({
 vi.mock('#/db/admin', () => ({ getUserRoleNames: m.getUserRoleNames }));
 vi.mock('#/db/course-roster-access', () => ({
   rosteredCourseIds: () => ({}),
+  explorableCourseIds: () => ({}),
   getRosteredCourseSlugs: m.getRosteredCourseSlugs,
+  getExplorableCourseSlugs: m.getExplorableCourseSlugs,
+  getSeatPlansByCourse: async () => new Map(),
 }));
 vi.mock('#/db/course-last-viewed-batch', () => ({
   getLastViewedLessonIdsByCourse: vi.fn(),
@@ -86,6 +90,7 @@ beforeEach(() => {
   ];
   m.getStaffCourseSlugs.mockResolvedValue([]);
   m.getRosteredCourseSlugs.mockResolvedValue(['enrolled-course']);
+  m.getExplorableCourseSlugs.mockResolvedValue([]);
   m.getUserRoleNames.mockResolvedValue([]);
 });
 
@@ -127,6 +132,20 @@ describe('getSubscribedCourseSlugs — course staff', () => {
     await getSubscribedCourseSlugs('u1');
 
     expect(m.getStaffCourseSlugs).toHaveBeenCalledWith('u1');
+  });
+
+  it('admits a course the user may explore without a seat, once', async () => {
+    // An active offering in their organization: they take it as a free seat
+    // (user, 2026-11-30).
+    m.getExplorableCourseSlugs.mockResolvedValue([
+      'explored-course',
+      'enrolled-course',
+    ]);
+
+    const slugs = await getSubscribedCourseSlugs('u1');
+
+    expect(m.getExplorableCourseSlugs).toHaveBeenCalledWith('u1');
+    expect(slugs.sort()).toEqual(['enrolled-course', 'explored-course']);
   });
 
   it('asks for the rostered slugs of the session user', async () => {

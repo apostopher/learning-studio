@@ -1,5 +1,5 @@
 import { useMyCourses } from '#/data-hooks/use-my-courses';
-import { CourseCard } from './course-card';
+import { MyCoursesSections } from './my-courses-sections';
 
 export const MyCoursesPageContainer = () => {
   const { data: courses, isLoading, error } = useMyCourses();
@@ -25,13 +25,7 @@ export const MyCoursesPageContainer = () => {
             </p>
           </div>
         ) : (
-          <ul className="course-grid grid-auto-fit list-none p-0">
-            {courses.map((course) => (
-              <li key={course.id}>
-                <CourseCard course={course} />
-              </li>
-            ))}
-          </ul>
+          <MyCoursesSections courses={courses} />
         )}
       </div>
     </div>

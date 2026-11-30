@@ -1,7 +1,7 @@
 import { getUserRoleNames } from '#/db/admin';
 import { getCourseDetailsWithCache } from '#/db/course';
 import { getCourseProgress } from '#/db/course-progress';
-import { seatPlanForCourse } from '#/db/course-roster-access';
+import { learnerPlanForCourse } from '#/db/course-roster-access';
 import { getLessonInCourse, isSubscribedToCourse } from '#/db/lesson-access';
 import { getCurrentLevel } from '#/db/user-levels';
 import { FLAGSHIP_COURSE_SLUG } from '#/lib/flagship-course';
@@ -163,7 +163,8 @@ export async function evaluateLessonGate({
   const [subscribed, level, plan] = await Promise.all([
     isSubscribedToCourse(userId, course.courseId),
     getCurrentLevel(userId, course.courseId),
-    seatPlanForCourse(userId, course.courseId),
+    // A student exploring the course without a seat takes it free.
+    learnerPlanForCourse(userId, course.courseId),
   ]);
 
   // Fail closed on the REQUESTED lesson, against the unfiltered payload.

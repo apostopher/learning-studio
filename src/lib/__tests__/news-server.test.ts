@@ -19,6 +19,12 @@ vi.mock('#/db/course', () => ({
 }));
 vi.mock('#/db/lesson-access', () => ({
   isSubscribedToCourse: m.isSubscribedToCourse,
+  // Rostered whenever subscribed, unless a test says otherwise: an explorer
+  // (subscribed, not rostered) is set up by mocking this directly.
+  getCourseAccess: vi.fn(async (userId: string, courseId: number) => {
+    const subscribed = await m.isSubscribedToCourse(userId, courseId);
+    return { rostered: subscribed, subscribed };
+  }),
 }));
 // The course-staff bypass runs for every non-admin, so the real (drizzle-
 // backed) module would otherwise open a database connection here.

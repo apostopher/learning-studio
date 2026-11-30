@@ -8,6 +8,7 @@ const {
   getUserRoleNames,
   isSubscribedToCourseSlug,
   isCourseStaffBySlug,
+  getCourseAccessBySlug,
 } = vi.hoisted(() => ({
   getSession: vi.fn(),
   getCourseDetailsWithCache: vi.fn(),
@@ -15,6 +16,7 @@ const {
   getUserRoleNames: vi.fn(),
   isSubscribedToCourseSlug: vi.fn(),
   isCourseStaffBySlug: vi.fn(),
+  getCourseAccessBySlug: vi.fn(),
 }));
 
 vi.mock('#/lib/auth', () => ({ auth: { api: { getSession } } }));
@@ -24,7 +26,12 @@ vi.mock('#/db/course', () => ({ getCourseDetailsWithCache, getCourseDetails }));
 // connection.
 vi.mock('#/db/course-staff', () => ({ isCourseStaffBySlug }));
 vi.mock('#/db/admin', () => ({ getUserRoleNames }));
-vi.mock('#/db/lesson-access', () => ({ isSubscribedToCourseSlug }));
+vi.mock('#/db/lesson-access', () => ({
+  isSubscribedToCourseSlug,
+  // Rostered whenever subscribed: the old shortcut these tests were written
+  // against. An explorer is set up by mocking this directly.
+  getCourseAccessBySlug,
+}));
 
 import { getCourseDetailsHandler } from '../details';
 
@@ -108,6 +115,39 @@ describe('getCourseDetailsHandler', () => {
     getCourseDetailsWithCache.mockResolvedValue(course);
     getCourseDetails.mockResolvedValue(course);
     isCourseStaffBySlug.mockResolvedValue(false);
+    getCourseAccessBySlug.mockImplementation(
+      async (userId: string, slug: string) => {
+        const subscribed = await isSubscribedToCourseSlug(userId, slug);
+        return { rostered: subscribed, subscribed };
+      },
+    );
+  });
+
+  it('serves a student exploring the course with no seat, as a learner', async () => {
+    // An active offering in their organization (user, 2026-11-30).
+    getCourseAccessBySlug.mockResolvedValue({
+      rostered: false,
+      subscribed: true,
+    });
+
+    const res = await getCourseDetailsHandler(req());
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(learnerCourse(false));
+  });
+
+  it('keeps an admin the author of a course they can only explore', async () => {
+    // Exploring lets anyone in; only a seat makes an admin take the course
+    // as a student. Passing `subscribed` as `rostered` would lose the bypass.
+    getUserRoleNames.mockResolvedValue(['admin']);
+    getCourseAccessBySlug.mockResolvedValue({
+      rostered: false,
+      subscribed: true,
+    });
+
+    const res = await getCourseDetailsHandler(req());
+
+    expect(await res.json()).toEqual(learnerCourse(true));
   });
 
   it('401s an anonymous caller without reading the course', async () => {

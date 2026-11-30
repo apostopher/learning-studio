@@ -20,6 +20,7 @@ const m = vi.hoisted(() => ({
   getLastViewedLessonIdsByCourse: vi.fn(),
   getCurrentLevelsByCourse: vi.fn(),
   getStaffCourseIds: vi.fn(),
+  getSeatPlansByCourse: vi.fn(),
   resolveCardResume: vi.fn(),
 }));
 
@@ -74,7 +75,10 @@ vi.mock('#/db/user-levels', () => ({
 // is its own module, stubbed here like the other db helpers.
 vi.mock('#/db/course-roster-access', () => ({
   rosteredCourseIds: () => ({}),
+  explorableCourseIds: () => ({}),
   getRosteredCourseSlugs: async () => [],
+  getExplorableCourseSlugs: async () => [],
+  getSeatPlansByCourse: m.getSeatPlansByCourse,
 }));
 vi.mock('#/db/course-staff', () => ({
   getStaffCourseIds: m.getStaffCourseIds,
@@ -150,6 +154,13 @@ beforeEach(() => {
     ]),
   );
   m.getStaffCourseIds.mockResolvedValue(new Set<number>());
+  // A paid seat on both cards unless a test says otherwise.
+  m.getSeatPlansByCourse.mockResolvedValue(
+    new Map([
+      [7, 'paid'],
+      [8, 'paid'],
+    ]),
+  );
   m.resolveCardResume.mockReturnValue({ kind: 'none', reason: 'no-lessons' });
 });
 
@@ -282,5 +293,54 @@ describe('getMyCourses — course staff', () => {
 
     expect(argsForCourse(7)).toMatchObject({ bypassLocks: false });
     expect(argsForCourse(8)).toMatchObject({ bypassLocks: false });
+  });
+
+  it('keeps an admin the author of a course they can only explore', async () => {
+    // Not rostered on 8: they read it as its author, as everywhere else.
+    m.getUserRoleNames.mockResolvedValue(['admin']);
+    m.getSeatPlansByCourse.mockResolvedValue(new Map([[7, 'paid']]));
+
+    const cards = await getMyCourses('a1');
+
+    expect(argsForCourse(8)).toMatchObject({ bypassLocks: true, level: null });
+    expect(argsForCourse(7)).toMatchObject({ bypassLocks: false });
+    expect(cards.find((c) => c.id === 8)?.access).toBe('author');
+  });
+});
+
+/**
+ * /app's two sections (user, 2026-11-30) read `access`: "Your courses" for
+ * paid and authored, "Explore courses" for free.
+ */
+describe('getMyCourses — access', () => {
+  it('marks a paid seat paid and a free seat free', async () => {
+    m.getSeatPlansByCourse.mockResolvedValue(
+      new Map([
+        [7, 'paid'],
+        [8, 'free'],
+      ]),
+    );
+
+    const cards = await getMyCourses('u1');
+
+    expect(cards.find((c) => c.id === 7)?.access).toBe('paid');
+    expect(cards.find((c) => c.id === 8)?.access).toBe('free');
+  });
+
+  it('marks a course explored without a seat free, gated like any learner', async () => {
+    m.getSeatPlansByCourse.mockResolvedValue(new Map([[7, 'paid']]));
+
+    const cards = await getMyCourses('u1');
+
+    expect(cards.find((c) => c.id === 8)?.access).toBe('free');
+    expect(argsForCourse(8)).toMatchObject({ bypassLocks: false });
+  });
+
+  it('marks a course the user staffs author', async () => {
+    m.getStaffCourseIds.mockResolvedValue(new Set([7]));
+
+    const cards = await getMyCourses('u1');
+
+    expect(cards.find((c) => c.id === 7)?.access).toBe('author');
   });
 });

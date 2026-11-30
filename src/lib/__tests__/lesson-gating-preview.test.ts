@@ -9,7 +9,7 @@ const m = vi.hoisted(() => ({
   getUserRoleNames: vi.fn(),
   getCurrentLevel: vi.fn(),
   isCourseStaff: vi.fn(),
-  seatPlanForCourse: vi.fn(),
+  learnerPlanForCourse: vi.fn(),
 }));
 
 vi.mock('#/db/course', () => ({
@@ -26,7 +26,12 @@ vi.mock('#/db/lesson-access', () => ({
 vi.mock('#/db/admin', () => ({ getUserRoleNames: m.getUserRoleNames }));
 vi.mock('#/db/user-levels', () => ({ getCurrentLevel: m.getCurrentLevel }));
 vi.mock('#/db/course-roster-access', () => ({
-  seatPlanForCourse: m.seatPlanForCourse,
+  // The seat alone is not the plan: a student exploring the course with no
+  // seat takes it free (user, 2026-11-30). The gate must ask the learner plan.
+  seatPlanForCourse: async () => {
+    throw new Error('the gate must read learnerPlanForCourse');
+  },
+  learnerPlanForCourse: m.learnerPlanForCourse,
   isOnCourseRoster: async () => true,
   isOnCourseRosterBySlug: async () => true,
 }));
@@ -88,14 +93,14 @@ beforeEach(() => {
   m.getUserRoleNames.mockResolvedValue([]);
   m.getCurrentLevel.mockResolvedValue('basic');
   m.isCourseStaff.mockResolvedValue(false);
-  m.seatPlanForCourse.mockResolvedValue('free');
+  m.learnerPlanForCourse.mockResolvedValue('free');
 });
 
 describe('a free seat on a paid lesson', () => {
   it('caps the video at 15 seconds, asking about this user on this course', async () => {
     const result = await gate('paid');
     expect(result?.videoPreviewSeconds).toBe(15);
-    expect(m.seatPlanForCourse).toHaveBeenCalledWith('u1', 7);
+    expect(m.learnerPlanForCourse).toHaveBeenCalledWith('u1', 7);
   });
 
   it('holds the material back for the paid plan, not until a watch', async () => {
@@ -144,7 +149,7 @@ describe('a free seat on a 3D Airmanship lesson', () => {
   });
 
   it('opens as usual for a paid seat', async () => {
-    m.seatPlanForCourse.mockResolvedValue('paid');
+    m.learnerPlanForCourse.mockResolvedValue('paid');
     const result = await gate('pitch');
     expect(result?.lessonLock).toEqual({ kind: 'open' });
   });
@@ -159,7 +164,7 @@ describe('no cap', () => {
   });
 
   it('on a paid seat', async () => {
-    m.seatPlanForCourse.mockResolvedValue('paid');
+    m.learnerPlanForCourse.mockResolvedValue('paid');
     const result = await gate('paid');
     expect(result?.videoPreviewSeconds).toBeNull();
     expect(result?.materialLock).toEqual({ kind: 'video-locked' });
@@ -184,5 +189,22 @@ describe('the material response for a plan-locked lesson', () => {
       tabs: null,
       poster: null,
     });
+  });
+});
+
+describe('a student exploring the course with no seat', () => {
+  it('takes it as a free seat: a paid lesson plays 15 seconds, its tabs locked', async () => {
+    // `learnerPlanForCourse` answers free for an explorable course with no seat.
+    m.learnerPlanForCourse.mockResolvedValue('free');
+    const result = await gate('paid');
+    expect(m.learnerPlanForCourse).toHaveBeenCalledWith('u1', 7);
+    expect(result?.videoPreviewSeconds).toBe(15);
+    expect(result?.materialLock).toEqual({ kind: 'plan-locked' });
+  });
+
+  it('is held out of 3D Airmanship like a free seat', async () => {
+    m.learnerPlanForCourse.mockResolvedValue('free');
+    const result = await gate('pitch');
+    expect(result?.lessonLock).toEqual({ kind: 'plan-locked' });
   });
 });

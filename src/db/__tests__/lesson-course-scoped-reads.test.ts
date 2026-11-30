@@ -385,6 +385,8 @@ describe('the inferring lookups are gone', () => {
    */
   it('lesson-access exports exactly the course-explicit readers', () => {
     expect(Object.keys(lessonAccess).sort()).toEqual([
+      'getCourseAccess',
+      'getCourseAccessBySlug',
       'getCourseIdForModuleId',
       'getCourseSlugForCourseId',
       'getCourseSlugsForLessonId',

@@ -4,7 +4,7 @@ import { getUserRoleNames } from '#/db/admin';
 import { getCourseDetailsWithCache } from '#/db/course';
 import { isPinnedSnapshot, isPinOf } from '#/db/course-lesson-content';
 import { getCourseProgress } from '#/db/course-progress';
-import { isSubscribedToCourseSlug } from '#/db/lesson-access';
+import { getCourseAccessBySlug } from '#/db/lesson-access';
 import { lessonVisible } from '#/db/lesson-visible-sql';
 import {
   courseLessonVersionsTable,
@@ -152,9 +152,9 @@ export async function getGatedCourseForAgent(
     (r) => r.lessonId === null || r.isAvailable === true,
   );
 
-  const [roles, subscribed] = await Promise.all([
+  const [roles, { rostered, subscribed }] = await Promise.all([
     getUserRoleNames(userId),
-    isSubscribedToCourseSlug(userId, slug),
+    getCourseAccessBySlug(userId, slug),
   ]);
   // Org `owner`/`admin` first so they never pay the staff query; a
   // `subject-expert`/`course-manager` reads their OWN course as its author
@@ -164,7 +164,7 @@ export async function getGatedCourseForAgent(
     userId,
     roles,
     courseId: rows[0].courseId,
-    rostered: subscribed,
+    rostered,
   });
 
   // Filter 2: subscription, checked BEFORE any lock is evaluated and before

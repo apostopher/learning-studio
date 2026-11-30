@@ -1,7 +1,7 @@
 import { getUserRoleNames } from '#/db/admin';
 import { getCourseIdentityBySlug } from '#/db/course';
 import { isCourseStaff } from '#/db/course-staff';
-import { isSubscribedToCourse } from '#/db/lesson-access';
+import { getCourseAccess, isSubscribedToCourse } from '#/db/lesson-access';
 import { RETENTION_DAYS } from '#/db/news-articles';
 import {
   getMutedSourceIds,
@@ -43,16 +43,16 @@ export async function getNewsForUser({
   const course = await getCourseIdentityBySlug(courseSlug);
   if (!course) return null;
 
-  const [roles, subscribed] = await Promise.all([
+  const [roles, { rostered, subscribed }] = await Promise.all([
     getUserRoleNames(userId),
-    isSubscribedToCourse(userId, course.id),
+    getCourseAccess(userId, course.id),
   ]);
   // See `viewsCourseAsAuthor`.
   const viewingAsAuthor = await viewsCourseAsAuthor({
     userId,
     roles,
     courseId: course.id,
-    rostered: subscribed,
+    rostered,
   });
   if (!viewingAsAuthor && !subscribed) {
     return {
@@ -80,7 +80,7 @@ export async function getNewsForUser({
     lastUpdatedAt: latestFirstSeenAt(rows),
     // Named for the admin case it was built for; now also true for a
     // subject expert reading their own course without enrolling in it.
-    adminBypass: viewingAsAuthor && !subscribed,
+    adminBypass: viewingAsAuthor && !rostered,
   };
 }
 

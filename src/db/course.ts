@@ -5,13 +5,17 @@ import {
   eq,
   getTableColumns,
   inArray,
+  or,
 } from 'drizzle-orm';
 import { getUserRoleNames } from '#/db/admin';
 import { getLastViewedLessonIdsByCourse } from '#/db/course-last-viewed-batch';
 import { isPinnedSnapshot, isPinOf } from '#/db/course-lesson-content';
 import { courseModuleIds } from '#/db/course-modules';
 import {
+  explorableCourseIds,
+  getExplorableCourseSlugs,
   getRosteredCourseSlugs,
+  getSeatPlansByCourse,
   rosteredCourseIds,
 } from '#/db/course-roster-access';
 import { getStaffCourseIds, getStaffCourseSlugs } from '#/db/course-staff';
@@ -371,6 +375,12 @@ export type MyCourseSummary = {
   percent: number;
   /** Where a click on this course's card should land. See getMyCourses. */
   resume: ResumeTarget;
+  /**
+   * How the user takes the course, which decides its section on /app (user,
+   * 2026-11-30): `paid` and `author` under "Your courses", `free` (a free
+   * seat, or exploring without one) under "Explore courses".
+   */
+  access: 'paid' | 'free' | 'author';
 };
 
 /**
@@ -450,7 +460,14 @@ export async function getMyCourses(userId: string): Promise<MyCourseSummary[]> {
         eq(lessonMaterialProgressTable.lessonSlug, lessonsTable.slug),
       ),
     )
-    .where(inArray(coursesTable.id, rosteredCourseIds(userId)))
+    // Rostered courses, and every course the user may explore as a free seat
+    // (an active offering in their organization; user, 2026-11-30).
+    .where(
+      or(
+        inArray(coursesTable.id, rosteredCourseIds(userId)),
+        inArray(coursesTable.id, explorableCourseIds(userId)),
+      ),
+    )
     .groupBy(
       coursesTable.id,
       coursesTable.name,
@@ -482,14 +499,19 @@ export async function getMyCourses(userId: string): Promise<MyCourseSummary[]> {
     getUserRoleNames(userId),
     getCurrentLevelsByCourse(userId),
   ]);
-  // Every card here is a course the user is rostered on, and an owner/admin
-  // on a roster takes that course as a student (`viewsCourseAsAuthor`,
-  // 2026-11-27). So only a staff row makes a card an author's: one query for
-  // the whole grid, tested per card.
-  void roles;
-  const staffCourseIds = await getStaffCourseIds(userId);
+  // `viewsCourseAsAuthor` for the whole grid in two queries: staff on the
+  // course, or an owner/admin not rostered on it (an admin on a roster takes
+  // the course as a student, 2026-11-27; an explored card is not rostered).
+  const [staffCourseIds, seatPlans] = await Promise.all([
+    getStaffCourseIds(userId),
+    getSeatPlansByCourse(userId),
+  ]);
+  const isAdmin = hasAdminAccess(roles);
   const viewsAsAuthor = (courseId: number): boolean =>
-    staffCourseIds.has(courseId);
+    staffCourseIds.has(courseId) || (isAdmin && !seatPlans.has(courseId));
+  // A course with no seat is being explored, and so taken free.
+  const accessFor = (courseId: number): MyCourseSummary['access'] =>
+    viewsAsAuthor(courseId) ? 'author' : (seatPlans.get(courseId) ?? 'free');
   // Null for an author: they wrote every tier, so none of them filters what
   // they see — the same short-circuit `evaluateLessonGate` makes. Also null
   // for a learner with no level row in the course, who under strict levels
@@ -530,6 +552,7 @@ export async function getMyCourses(userId: string): Promise<MyCourseSummary[]> {
       imageUrlAvif: r.imageUrlAvif,
       imageUrlWebp: r.imageUrlWebp,
       percent: percents.get(r.courseId) ?? 0,
+      access: accessFor(r.courseId),
     });
   }
 
@@ -626,8 +649,9 @@ export async function getMyCourses(userId: string): Promise<MyCourseSummary[]> {
 export async function getSubscribedCourseSlugs(
   userId: string,
 ): Promise<string[]> {
-  const [rostered, staffed, roles] = await Promise.all([
+  const [rostered, explorable, staffed, roles] = await Promise.all([
     getRosteredCourseSlugs(userId),
+    getExplorableCourseSlugs(userId),
     getStaffCourseSlugs(userId),
     getUserRoleNames(userId),
   ]);
@@ -639,7 +663,9 @@ export async function getSubscribedCourseSlugs(
     const all = await db.select({ slug: coursesTable.slug }).from(coursesTable);
     return all.map((r) => r.slug);
   }
-  return [...new Set([...rostered, ...staffed])];
+  // Explorable: an active offering in their organization, taken as a free
+  // seat (user, 2026-11-30).
+  return [...new Set([...rostered, ...explorable, ...staffed])];
 }
 
 /**
