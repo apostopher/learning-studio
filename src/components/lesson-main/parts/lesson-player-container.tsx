@@ -4,11 +4,13 @@ import { useCallback, useId } from 'react';
 import { videoLanguageAtom } from '#/atoms/video-language';
 import { VideoPlayerContainer } from '#/components/video-player';
 import { videoPlayerStateAtomFamily } from '#/components/video-player/atoms';
+import { CourseHomePageCard } from '#/components/video-player/parts/course-home-page-card';
 import { CoverageNotice } from '#/components/video-player/parts/coverage-notice';
 import { PreviewNotice } from '#/components/video-player/parts/preview-notice';
 import { resumeTargetFrom } from '#/components/video-player/resume-position';
 import { ResumePositionSaverContainer } from '#/components/video-player/resume-position-saver-container';
 import { useMilestoneReporter } from '#/components/video-player/use-milestone-reporter';
+import { useCourseHomePageCard } from '#/data-hooks/use-course-home-page-card';
 import { usePrepareDebriefOnPlay } from '#/data-hooks/use-prepare-debrief';
 import { useVideoProgress } from '#/data-hooks/use-video-progress';
 import { useLessonMaterial } from '#/hooks/data/use-lesson-material';
@@ -48,6 +50,10 @@ export const LessonPlayerContainer = ({
   // coverage, no playhead and no debrief prep, as a read-only view doesn't.
   // The server refuses those writes for it too.
   const preview = videoState.preview;
+  // The course's home-page card for the end of a preview (user, 2026-11-30).
+  // Asked for as the preview starts, so it is there by the time it ends; a
+  // failure just leaves the card out — the notice still says why it stopped.
+  const homePageCard = useCourseHomePageCard(courseSlug, Boolean(preview));
   const recordsNothing = readOnly || preview !== undefined;
   useMilestoneReporter(playerId, lesson, recordsNothing);
   const [reachedEnd, setReachedEnd] = useAtom(
@@ -172,7 +178,14 @@ export const LessonPlayerContainer = ({
               <CoverageNotice hit={hit} total={watchedMilestones.length} />
             ) : null}
             {preview && overlayKind === 'preview-ended' ? (
-              <PreviewNotice seconds={preview.seconds} />
+              <PreviewNotice
+                seconds={preview.seconds}
+                card={
+                  homePageCard.data ? (
+                    <CourseHomePageCard {...homePageCard.data} />
+                  ) : null
+                }
+              />
             ) : null}
           </AnimatePresence>
         }

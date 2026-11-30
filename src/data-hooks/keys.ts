@@ -121,6 +121,8 @@ export const dataKeys = {
   myOffering: (courseSlug: string) =>
     ['user', 'my-offering', courseSlug] as const,
   viperAccess: () => ['user', 'viper-access'] as const,
+  courseHomePageCard: (courseSlug: string) =>
+    ['course', courseSlug, 'home-page-card'] as const,
   /** Every course's progress summary: the prefix of the key below. */
   allCourseProgressSummaries: () => ['course', 'progress-summary'] as const,
   courseProgressSummary: (slug: string) =>

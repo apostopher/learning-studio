@@ -704,3 +704,25 @@ export async function updateCoursePassMark(
   }
   return true;
 }
+
+/**
+ * What the course home-page card is built from: the course's own name and
+ * cover (its fallbacks) and the home page it points at. Null for no such
+ * course.
+ */
+export async function getCourseCardSource(slug: string): Promise<{
+  name: string;
+  homePageUrl: string | null;
+  coverImageUrl: string | null;
+} | null> {
+  const [row] = await db
+    .select({
+      name: coursesTable.name,
+      homePageUrl: coursesTable.homePageUrl,
+      coverImageUrl: coursesTable.imageUrlWebp,
+    })
+    .from(coursesTable)
+    .where(eq(coursesTable.slug, slug))
+    .limit(1);
+  return row ?? null;
+}

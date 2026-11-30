@@ -37,6 +37,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiChatTranscribeRouteImport } from './routes/api/chat/transcribe'
 import { Route as ApiChatsChatIdRouteImport } from './routes/api/chats.$chatId'
 import { Route as ApiCourseDetailsRouteImport } from './routes/api/course/details'
+import { Route as ApiCourseHomePageCardRouteImport } from './routes/api/course/home-page-card'
 import { Route as ApiCourseLibraryRouteImport } from './routes/api/course/library'
 import { Route as ApiCourseMyCoursesRouteImport } from './routes/api/course/my-courses'
 import { Route as ApiCourseNewsRouteImport } from './routes/api/course/news'
@@ -267,6 +268,11 @@ const ApiChatsChatIdRoute = ApiChatsChatIdRouteImport.update({
 const ApiCourseDetailsRoute = ApiCourseDetailsRouteImport.update({
   id: '/api/course/details',
   path: '/api/course/details',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCourseHomePageCardRoute = ApiCourseHomePageCardRouteImport.update({
+  id: '/api/course/home-page-card',
+  path: '/api/course/home-page-card',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCourseLibraryRoute = ApiCourseLibraryRouteImport.update({
@@ -809,6 +815,7 @@ export interface FileRoutesByFullPath {
   '/api/chat/transcribe': typeof ApiChatTranscribeRoute
   '/api/chats/$chatId': typeof ApiChatsChatIdRoute
   '/api/course/details': typeof ApiCourseDetailsRoute
+  '/api/course/home-page-card': typeof ApiCourseHomePageCardRoute
   '/api/course/library': typeof ApiCourseLibraryRoute
   '/api/course/my-courses': typeof ApiCourseMyCoursesRoute
   '/api/course/news': typeof ApiCourseNewsRouteWithChildren
@@ -927,6 +934,7 @@ export interface FileRoutesByTo {
   '/api/chat/transcribe': typeof ApiChatTranscribeRoute
   '/api/chats/$chatId': typeof ApiChatsChatIdRoute
   '/api/course/details': typeof ApiCourseDetailsRoute
+  '/api/course/home-page-card': typeof ApiCourseHomePageCardRoute
   '/api/course/library': typeof ApiCourseLibraryRoute
   '/api/course/my-courses': typeof ApiCourseMyCoursesRoute
   '/api/course/news': typeof ApiCourseNewsRouteWithChildren
@@ -1049,6 +1057,7 @@ export interface FileRoutesById {
   '/api/chat/transcribe': typeof ApiChatTranscribeRoute
   '/api/chats/$chatId': typeof ApiChatsChatIdRoute
   '/api/course/details': typeof ApiCourseDetailsRoute
+  '/api/course/home-page-card': typeof ApiCourseHomePageCardRoute
   '/api/course/library': typeof ApiCourseLibraryRoute
   '/api/course/my-courses': typeof ApiCourseMyCoursesRoute
   '/api/course/news': typeof ApiCourseNewsRouteWithChildren
@@ -1171,6 +1180,7 @@ export interface FileRouteTypes {
     | '/api/chat/transcribe'
     | '/api/chats/$chatId'
     | '/api/course/details'
+    | '/api/course/home-page-card'
     | '/api/course/library'
     | '/api/course/my-courses'
     | '/api/course/news'
@@ -1289,6 +1299,7 @@ export interface FileRouteTypes {
     | '/api/chat/transcribe'
     | '/api/chats/$chatId'
     | '/api/course/details'
+    | '/api/course/home-page-card'
     | '/api/course/library'
     | '/api/course/my-courses'
     | '/api/course/news'
@@ -1410,6 +1421,7 @@ export interface FileRouteTypes {
     | '/api/chat/transcribe'
     | '/api/chats/$chatId'
     | '/api/course/details'
+    | '/api/course/home-page-card'
     | '/api/course/library'
     | '/api/course/my-courses'
     | '/api/course/news'
@@ -1524,6 +1536,7 @@ export interface RootRouteChildren {
   ApiAdminUsersRoute: typeof ApiAdminUsersRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCourseDetailsRoute: typeof ApiCourseDetailsRoute
+  ApiCourseHomePageCardRoute: typeof ApiCourseHomePageCardRoute
   ApiCourseLibraryRoute: typeof ApiCourseLibraryRoute
   ApiCourseMyCoursesRoute: typeof ApiCourseMyCoursesRoute
   ApiCourseNewsRoute: typeof ApiCourseNewsRouteWithChildren
@@ -1761,6 +1774,13 @@ declare module '@tanstack/react-router' {
       path: '/api/course/details'
       fullPath: '/api/course/details'
       preLoaderRoute: typeof ApiCourseDetailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/course/home-page-card': {
+      id: '/api/course/home-page-card'
+      path: '/api/course/home-page-card'
+      fullPath: '/api/course/home-page-card'
+      preLoaderRoute: typeof ApiCourseHomePageCardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/course/library': {
@@ -2857,6 +2877,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminUsersRoute: ApiAdminUsersRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCourseDetailsRoute: ApiCourseDetailsRoute,
+  ApiCourseHomePageCardRoute: ApiCourseHomePageCardRoute,
   ApiCourseLibraryRoute: ApiCourseLibraryRoute,
   ApiCourseMyCoursesRoute: ApiCourseMyCoursesRoute,
   ApiCourseNewsRoute: ApiCourseNewsRouteWithChildren,
