@@ -1,5 +1,20 @@
 import { Lock } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
+
+/**
+ * A quick fade (user, 2026-11-30): in fast enough to read as a response to
+ * the video stopping, out faster still when Play restarts the preview.
+ * Opacity only, so it needs no reduced-motion variant.
+ */
+const FADE = {
+  initial: { opacity: 0 },
+  animate: {
+    opacity: 1,
+    transition: { duration: 0.18, ease: [0.2, 0.8, 0.2, 1] },
+  },
+  exit: { opacity: 0, transition: { duration: 0.12, ease: 'easeIn' } },
+} as const;
 
 type PreviewNoticeProps = {
   /** How much of the video the preview plays. */
@@ -19,8 +34,11 @@ type PreviewNoticeProps = {
  * player (Play restarts the preview) everywhere but the card.
  */
 export const PreviewNotice = ({ seconds, card }: PreviewNoticeProps) => (
-  // biome-ignore lint/a11y/useSemanticElements: role=status is the live-region semantic; <output> would carry irrelevant form-control semantics
-  <div role="status" className="vp-preview-ended pointer-events-none">
+  <motion.div
+    role="status"
+    className="vp-preview-ended pointer-events-none"
+    {...FADE}
+  >
     <div className="vp-preview-ended-content">
       <span className="flex size-10 items-center justify-center rounded-full bg-gray-a3 text-secondary">
         <Lock className="size-5" aria-hidden="true" />
@@ -34,5 +52,5 @@ export const PreviewNotice = ({ seconds, card }: PreviewNoticeProps) => (
         <div className="pointer-events-auto mt-3 w-full">{card}</div>
       ) : null}
     </div>
-  </div>
+  </motion.div>
 );
