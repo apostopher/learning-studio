@@ -278,7 +278,10 @@ export async function resolvePlayback(
       expiresInSeconds: PREVIEW_URL_TTL_SECONDS,
       poster: details.thumbnail.image ?? null,
       captions: clip.captionsVtt ? { vtt: clip.captionsVtt } : null,
-      preview: { seconds: previewSeconds, fullDurationSeconds: null },
+      preview: {
+        seconds: previewSeconds,
+        fullDurationSeconds: clip.fullDurationSeconds,
+      },
     };
   }
   const remaining = getVideoExpiry(details.download);

@@ -663,6 +663,7 @@ describe('resolvePlayback preview — Synthesia', () => {
       url: 'https://blob.example/video-previews/synthesia/vid_1/15s.mp4',
       captionsVtt:
         'https://blob.example/video-previews/synthesia/vid_1/15s.vtt',
+      fullDurationSeconds: 853.5,
     });
 
     const result = await resolvePlayback('synthesia', 'vid_1', synthesiaCreds, {
@@ -685,7 +686,7 @@ describe('resolvePlayback preview — Synthesia', () => {
     expect(result.captions).toEqual({
       vtt: 'https://blob.example/video-previews/synthesia/vid_1/15s.vtt',
     });
-    expect(result.preview).toEqual({ seconds: 15, fullDurationSeconds: null });
+    expect(result.preview).toEqual({ seconds: 15, fullDurationSeconds: 853.5 });
     expect(JSON.stringify(result)).not.toContain('full.mp4');
     expect(JSON.stringify(result)).not.toContain('full.vtt');
   });
@@ -705,6 +706,7 @@ describe('resolvePlayback preview — Synthesia', () => {
     ensureSynthesiaPreview.mockResolvedValue({
       url: 'https://blob.example/clip.mp4',
       captionsVtt: null,
+      fullDurationSeconds: null,
     });
     const result = await resolvePlayback('synthesia', 'vid_1', synthesiaCreds, {
       previewSeconds: 15,
