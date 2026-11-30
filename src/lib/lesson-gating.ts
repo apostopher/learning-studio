@@ -116,8 +116,9 @@ export type MaterialLock =
   | { kind: 'plan-locked' };
 
 /**
- * Which tabs a plan-locked lesson has, so the learner sees the whole strip,
- * each tab saying it is locked, without any of the content behind it.
+ * Which tabs a locked lesson's material has (video- or plan-locked), so the
+ * learner sees the whole strip, each tab saying it is locked and why, without
+ * any of the content behind it.
  */
 export type PlanLockedTabs = {
   hasQuiz: boolean;
@@ -127,7 +128,12 @@ export type PlanLockedTabs = {
 };
 
 export type LockedMaterialResponse =
-  | { locked: true; reason: 'video' }
+  /**
+   * `tabs` as for `plan`: the strip shows even before the video is watched
+   * (user, 2026-11-30). Null with no material row, or before the route has
+   * filled it in.
+   */
+  | { locked: true; reason: 'video'; tabs: PlanLockedTabs | null }
   /** The whole lesson is held back for the paid plan (`plan-locked`). */
   | { locked: true; reason: 'plan-lesson' }
   /** `tabs` is null when the lesson has no material row at all. */
@@ -521,7 +527,8 @@ export function lockedResponse(
     };
   }
   if (materialLock.kind === 'video-locked') {
-    return { locked: true, reason: 'video' };
+    // The tabs need the material row; the material route fills them in.
+    return { locked: true, reason: 'video', tabs: null };
   }
   if (materialLock.kind === 'plan-locked') {
     // The tabs need the material row, which this never reads; the material

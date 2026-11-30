@@ -4,8 +4,11 @@ import { ScrollArea } from '#/components/scroll-area';
 import type { PlanLockedTabs } from '#/lib/lesson-gating';
 import { computeMaterialTabs } from './compute-material-tabs';
 import { PlanLockedNotice } from './parts/plan-locked-notice';
+import { VideoLockedNotice } from './parts/video-locked-notice';
 
 type PlanLockedMaterialProps = {
+  /** Why every tab is locked: the paid plan, or the video not yet watched. */
+  reason: 'plan' | 'video';
   tabs: PlanLockedTabs;
   courseSlug: string;
   /** The video has a caption transcript — decides the Debrief tab, as for anyone. */
@@ -13,14 +16,16 @@ type PlanLockedMaterialProps = {
 };
 
 /**
- * A paid lesson on a free seat (user, 2026-11-28): the same tab strip a paid
- * learner sees, each tab marked with a lock and saying it is locked, with none
- * of the content behind it (the server never sends it).
+ * The lesson's tab strip with every tab locked, and none of the content behind
+ * it (the server never sends it): a paid lesson on a free seat (user,
+ * 2026-11-28), or a lesson whose video is not yet watched (user, 2026-11-30).
+ * Each tab says it is locked and what opens it.
  *
  * The tab strip is `computeMaterialTabs`, so it cannot drift from the real
  * one. Presentational: Base UI's Tabs keeps which tab is showing.
  */
 export const PlanLockedMaterial = ({
+  reason,
   tabs,
   courseSlug,
   transcriptUsable,
@@ -62,7 +67,11 @@ export const PlanLockedMaterial = ({
           value={tab.value}
           className="outline-hidden"
         >
-          <PlanLockedNotice subject={tab.label} />
+          {reason === 'plan' ? (
+            <PlanLockedNotice subject={tab.label} />
+          ) : (
+            <VideoLockedNotice subject={tab.label} />
+          )}
         </Tabs.Panel>
       ))}
     </Tabs.Root>

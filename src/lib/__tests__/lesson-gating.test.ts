@@ -421,6 +421,7 @@ describe('lockedResponse', () => {
     expect(lockedResponse({ kind: 'open' }, { kind: 'video-locked' })).toEqual({
       locked: true,
       reason: 'video',
+      tabs: null,
     });
   });
 

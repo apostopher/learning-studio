@@ -7,7 +7,7 @@ describe('MaterialLocked', () => {
   it('tells the student to watch the video', () => {
     render(
       <MaterialLocked
-        lock={{ locked: true, reason: 'video' }}
+        lock={{ locked: true, reason: 'video', tabs: null }}
         courseSlug="c"
       />,
     );

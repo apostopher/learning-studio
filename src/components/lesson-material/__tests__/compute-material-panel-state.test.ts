@@ -43,13 +43,13 @@ describe('computeMaterialPanelState', () => {
 
   it('carries the lock through so the panel can state the reason', () => {
     const state = computeMaterialPanelState({
-      data: { locked: true, reason: 'video' },
+      data: { locked: true, reason: 'video', tabs: null },
       isLoading: false,
       isError: false,
     });
     expect(state).toEqual({
       kind: 'locked',
-      lock: { locked: true, reason: 'video' },
+      lock: { locked: true, reason: 'video', tabs: null },
     });
   });
 
@@ -169,7 +169,7 @@ describe('isSectionTapRecordingEnabled', () => {
     expect(
       isSectionTapRecordingEnabled({
         kind: 'locked',
-        lock: { locked: true, reason: 'video' },
+        lock: { locked: true, reason: 'video', tabs: null },
       }),
     ).toBe(false);
   });
