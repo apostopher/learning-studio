@@ -58,7 +58,7 @@ export function describeOutstanding(
 
 /** Why a free seat cannot open a 3D Airmanship lesson, and what would. */
 export const PLAN_LESSON_SENTENCE =
-  '3D Airmanship lessons come with the paid plan. Contact your supervisor to upgrade.';
+  'Contact ITPS if you want to get 3D certified.';
 
 /** One sentence: why the pilot is locked out and exactly what unlocks it. */
 export function lessonLockSentence(

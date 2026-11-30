@@ -781,16 +781,13 @@ describe('CourseSidebarWrapper', () => {
       // The lock icon is the one difference you can see…
       expect(freeLink.querySelector('.lucide-lock')).not.toBeNull();
       const reason = within(freeLink).getByText(
-        '3D Airmanship lessons come with the paid plan. Contact your supervisor to upgrade.',
+        'Contact ITPS if you want to get 3D certified.',
       );
       expect(reason.className).toBe('sr-only');
       // …the same rows, in the same order, otherwise.
       expect(
         rowText().map((t) =>
-          t.replace(
-            '3D Airmanship lessons come with the paid plan. Contact your supervisor to upgrade.',
-            '',
-          ),
+          t.replace('Contact ITPS if you want to get 3D certified.', ''),
         ),
       ).toEqual(paidRows);
     });

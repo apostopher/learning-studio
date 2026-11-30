@@ -127,7 +127,7 @@ describe('LessonMain', () => {
     const status = screen.getByRole('status');
     expect(status.textContent).toContain('Pitch is locked');
     expect(status.textContent).toContain(
-      '3D Airmanship lessons come with the paid plan.',
+      'Contact ITPS if you want to get 3D certified.',
     );
     expect(screen.queryByRole('link')).toBeNull();
   });
