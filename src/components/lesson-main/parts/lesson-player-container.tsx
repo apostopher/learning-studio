@@ -1,6 +1,7 @@
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useId } from 'react';
+import { preload } from 'react-dom';
 import { videoLanguageAtom } from '#/atoms/video-language';
 import { VideoPlayerContainer } from '#/components/video-player';
 import { videoPlayerStateAtomFamily } from '#/components/video-player/atoms';
@@ -54,6 +55,12 @@ export const LessonPlayerContainer = ({
   // Asked for as the preview starts, so it is there by the time it ends; a
   // failure just leaves the card out — the notice still says why it stopped.
   const homePageCard = useCourseHomePageCard(courseSlug, Boolean(preview));
+  // Fetched while the preview plays, so the card's picture is already there
+  // when the notice fades in rather than popping in after it.
+  const cardImageUrl = homePageCard.data?.imageUrl;
+  if (cardImageUrl) {
+    preload(cardImageUrl, { as: 'image', referrerPolicy: 'no-referrer' });
+  }
   const recordsNothing = readOnly || preview !== undefined;
   useMilestoneReporter(playerId, lesson, recordsNothing);
   const [reachedEnd, setReachedEnd] = useAtom(
