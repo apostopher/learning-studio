@@ -76,6 +76,7 @@ const courseBoard = (
     description: null,
     imageUrlAvif: null,
     imageUrlWebp: null,
+    homePageUrl: null,
   },
   modules,
   remixes: [],

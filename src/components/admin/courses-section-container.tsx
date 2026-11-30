@@ -108,6 +108,7 @@ export const CoursesSectionContainer = ({
                         description: course.description,
                         imageUrlAvif: course.imageUrlAvif,
                         imageUrlWebp: course.imageUrlWebp,
+                        homePageUrl: course.homePageUrl,
                       })
                     }
                     // Sits on top of an arbitrary cover photo, so it carries

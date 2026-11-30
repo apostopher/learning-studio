@@ -36,6 +36,7 @@ export const EditCourseDialogContainer = () => {
       description: target?.description ?? '',
       imageUrlAvif: target?.imageUrlAvif ?? undefined,
       imageUrlWebp: target?.imageUrlWebp ?? undefined,
+      homePageUrl: target?.homePageUrl ?? '',
     },
     mode: 'onSubmit',
   });
@@ -66,6 +67,7 @@ export const EditCourseDialogContainer = () => {
           onSubmit={handleSubmit}
           registerName={form.register('name')}
           registerDescription={form.register('description')}
+          registerHomePageUrl={form.register('homePageUrl')}
           imageField={
             <ImageUploadFieldContainer
               pathPrefix="courses"
@@ -86,6 +88,7 @@ export const EditCourseDialogContainer = () => {
           errors={{
             name: form.formState.errors.name?.message,
             description: form.formState.errors.description?.message,
+            homePageUrl: form.formState.errors.homePageUrl?.message,
           }}
           serverError={
             updateCourse.isError

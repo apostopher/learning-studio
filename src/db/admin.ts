@@ -188,6 +188,7 @@ export async function listAdminCourses(
       description: coursesTable.description,
       imageUrlAvif: coursesTable.imageUrlAvif,
       imageUrlWebp: coursesTable.imageUrlWebp,
+      homePageUrl: coursesTable.homePageUrl,
       updatedAt: coursesTable.updatedAt,
       passMark: coursesTable.passMark,
       moduleCount: sql<number>`count(distinct ${modulesTable.id})`,
@@ -225,6 +226,7 @@ export async function listAdminCourses(
     description: r.description,
     imageUrlAvif: r.imageUrlAvif,
     imageUrlWebp: r.imageUrlWebp,
+    homePageUrl: r.homePageUrl,
     updatedAt: r.updatedAt,
     moduleCount: Number(r.moduleCount),
     lessonCount: Number(r.lessonCount),
@@ -269,6 +271,7 @@ export async function createCourse(
       description: input.description ?? null,
       imageUrlAvif: input.imageUrlAvif ?? null,
       imageUrlWebp: input.imageUrlWebp ?? null,
+      homePageUrl: input.homePageUrl ?? null,
     })
     .returning();
 
@@ -477,6 +480,7 @@ export async function getCourseBoard(
       description: coursesTable.description,
       imageUrlAvif: coursesTable.imageUrlAvif,
       imageUrlWebp: coursesTable.imageUrlWebp,
+      homePageUrl: coursesTable.homePageUrl,
     })
     .from(coursesTable)
     .where(eq(coursesTable.id, courseId));
@@ -1683,6 +1687,7 @@ export async function updateCourse(
       description: input.description ?? null,
       imageUrlAvif: input.imageUrlAvif ?? null,
       imageUrlWebp: input.imageUrlWebp ?? null,
+      homePageUrl: input.homePageUrl ?? null,
       updatedAt: sql`now()`,
     })
     .where(eq(coursesTable.id, courseId))

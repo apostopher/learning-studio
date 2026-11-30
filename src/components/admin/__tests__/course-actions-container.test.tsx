@@ -44,6 +44,7 @@ const COURSE = {
   description: null,
   imageUrlAvif: null,
   imageUrlWebp: null,
+  homePageUrl: null,
 };
 
 const ALL: CourseToolbarCapabilities = {

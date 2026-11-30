@@ -61,6 +61,11 @@ export const coursesTable = pgTable(
     description: text('description'),
     imageUrlAvif: text('image_url_avif'),
     imageUrlWebp: text('image_url_webp'),
+    /**
+     * The course's page on the organization's marketing site (user,
+     * 2026-11-30). Only recorded, edited in Edit course → Basic info.
+     */
+    homePageUrl: text('home_page_url'),
     onboardingQuestions: jsonb('onboarding_questions')
       .$type<z.infer<typeof OnboardingQuestionsSchema>>()
       .notNull()

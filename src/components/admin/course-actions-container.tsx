@@ -79,6 +79,7 @@ export const CourseActionsContainer = ({
               description: course.description,
               imageUrlAvif: course.imageUrlAvif,
               imageUrlWebp: course.imageUrlWebp,
+              homePageUrl: course.homePageUrl,
             })
           }
         >

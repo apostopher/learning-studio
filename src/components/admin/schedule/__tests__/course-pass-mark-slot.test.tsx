@@ -18,6 +18,7 @@ const course: AdminCourseSummary = {
   description: null,
   imageUrlAvif: null,
   imageUrlWebp: null,
+  homePageUrl: null,
   updatedAt: new Date('2026-11-20T00:00:00Z'),
   moduleCount: 2,
   lessonCount: 5,
