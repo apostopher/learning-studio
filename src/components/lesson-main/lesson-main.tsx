@@ -2,12 +2,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { RefObject } from 'react';
 import { LessonMaterialWrapper } from '#/components/lesson-material';
 import { VideoPlayer } from '#/components/video-player';
+import { PLAN_LESSON_SENTENCE } from '#/lib/lock-copy';
 import { LessonError } from './parts/lesson-error';
 import { LessonLocked } from './parts/lesson-locked';
 import { LessonNoVideoContainer } from './parts/lesson-no-video-container';
 import { LessonNotFound } from './parts/lesson-not-found';
 import { LessonPlayerContainer } from './parts/lesson-player-container';
 import { LessonSkeleton } from './parts/lesson-skeleton';
+import { LockedLessonPoster } from './parts/locked-lesson-poster';
 import type { LessonMainState, VideoFetchState } from './types';
 
 const NULL_VIDEO_REF: RefObject<HTMLVideoElement | null> = { current: null };
@@ -89,7 +91,24 @@ const renderArticleBody = (state: LessonMainState) => {
           {renderLessonMaterialSlot(state.lessonSlug, state.courseSlug)}
         </>
       );
+    // A 3D Airmanship lesson held back whole: the video's poster with the
+    // lock on it, and the tab strip below, every tab locked (user,
+    // 2026-11-30). Nothing of the lesson's content reaches the page.
     case 'locked':
+      if (state.lock.reason === 'plan-lesson') {
+        return (
+          <>
+            <div className="lesson-player">
+              <LockedLessonPoster
+                lessonName={state.lessonName}
+                sentence={PLAN_LESSON_SENTENCE}
+                poster={state.lock.poster}
+              />
+            </div>
+            {renderLessonMaterialSlot(state.lessonSlug, state.courseSlug)}
+          </>
+        );
+      }
       return (
         <LessonLocked
           lessonName={state.lessonName}

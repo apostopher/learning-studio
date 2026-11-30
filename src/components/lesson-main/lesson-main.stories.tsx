@@ -49,6 +49,7 @@ export const Locked: Story = {
     state: {
       kind: 'locked',
       lessonName: 'Crosswind landings',
+      lessonSlug: 'crosswind-landings',
       courseSlug: 'itps-uas-remote',
       lock: {
         locked: true,
@@ -69,6 +70,7 @@ export const LockedByModule: Story = {
     state: {
       kind: 'locked',
       lessonName: 'Crosswind landings',
+      lessonSlug: 'crosswind-landings',
       courseSlug: 'itps-uas-remote',
       lock: {
         locked: true,

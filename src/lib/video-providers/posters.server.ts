@@ -14,7 +14,7 @@ const mux = new Mux();
 const POSTER_TTL_SECONDS = 6 * 60 * 60;
 
 /** 2x the 80px the board draws. The unsized default is a ~1920px JPEG. */
-const POSTER_WIDTH = '160';
+const BOARD_POSTER_WIDTH = '160';
 
 export interface PosterLesson {
   id: number;
@@ -37,10 +37,16 @@ export async function buildLessonPosters({
   courseId,
   lessons,
   loadCredentials,
+  width = BOARD_POSTER_WIDTH,
 }: {
   courseId: number;
   lessons: PosterLesson[];
   loadCredentials: (provider: ProviderId) => Promise<unknown | null>;
+  /**
+   * Mux posters' width in pixels; the board's tile size by default. Synthesia
+   * thumbnails come at the one size Synthesia makes.
+   */
+  width?: string;
 }): Promise<Record<number, string>> {
   const muxLessons = lessons.filter((l) => l.provider === 'mux');
   const synthesiaLessons = lessons.filter((l) => l.provider === 'synthesia');
@@ -48,7 +54,9 @@ export async function buildLessonPosters({
   // Concurrent and independently guarded: neither provider can take the other
   // down, and a course using one never pays for the other.
   const [muxPosters, synthesiaPosters] = await Promise.all([
-    muxLessons.length > 0 ? signMuxPosters(muxLessons, loadCredentials) : {},
+    muxLessons.length > 0
+      ? signMuxPosters(muxLessons, loadCredentials, width)
+      : {},
     synthesiaLessons.length > 0
       ? fetchSynthesiaPosters(courseId, synthesiaLessons, loadCredentials)
       : {},
@@ -60,6 +68,7 @@ export async function buildLessonPosters({
 async function signMuxPosters(
   lessons: PosterLesson[],
   loadCredentials: (provider: ProviderId) => Promise<unknown | null>,
+  width: string,
 ): Promise<Record<number, string>> {
   try {
     const creds = await loadCredentials('mux');
@@ -79,13 +88,13 @@ async function signMuxPosters(
             type: 'thumbnail',
             // For a signed playback id every query param must be in the claims
             // too, or Mux refuses the request.
-            params: { width: POSTER_WIDTH },
+            params: { width },
           });
           // No `time` param: Mux defaults to mid-video, which beats the black
           // frame or title card that time=0 usually lands on.
           return [
             lesson.id,
-            `https://image.mux.com/${lesson.ref}/thumbnail.jpg?width=${POSTER_WIDTH}&token=${token}`,
+            `https://image.mux.com/${lesson.ref}/thumbnail.jpg?width=${width}&token=${token}`,
           ] as const;
         } catch (error) {
           // One unusable ref must not cost the rest of the board its

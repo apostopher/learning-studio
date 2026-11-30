@@ -181,6 +181,8 @@ describe('the material response for a plan-locked lesson', () => {
     expect(lockedResponse(result.lessonLock, result.materialLock)).toEqual({
       locked: true,
       reason: 'plan-lesson',
+      tabs: null,
+      poster: null,
     });
   });
 });

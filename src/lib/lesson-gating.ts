@@ -135,8 +135,18 @@ export type LockedMaterialResponse =
    * filled it in.
    */
   | { locked: true; reason: 'video'; tabs: PlanLockedTabs | null }
-  /** The whole lesson is held back for the paid plan (`plan-locked`). */
-  | { locked: true; reason: 'plan-lesson' }
+  /**
+   * The whole lesson is held back (`plan-locked`): a 3D Airmanship lesson for
+   * a free seat or a pilot with no level. The video's poster and the tab
+   * strip still show, every one locked (user, 2026-11-30). `tabs` is null
+   * with no material row; `poster` null when the video has none.
+   */
+  | {
+      locked: true;
+      reason: 'plan-lesson';
+      tabs: PlanLockedTabs | null;
+      poster: string | null;
+    }
   /** `tabs` is null when the lesson has no material row at all. */
   | { locked: true; reason: 'plan'; tabs: PlanLockedTabs | null }
   | {
@@ -501,7 +511,8 @@ export function lockedResponse(
   materialLock: MaterialLock,
 ): LockedMaterialResponse | null {
   if (lessonLock.kind === 'plan-locked') {
-    return { locked: true, reason: 'plan-lesson' };
+    // The route fills in `tabs` and `poster`.
+    return { locked: true, reason: 'plan-lesson', tabs: null, poster: null };
   }
   if (lessonLock.kind === 'module-locked') {
     return {

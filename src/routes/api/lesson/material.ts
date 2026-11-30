@@ -1,11 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { getCourseLessonMaterial } from '#/db/course-lesson-content';
 import type { LessonMaterial } from '#/db/lesson';
+import { getCourseLessonPoster } from '#/db/lesson-poster';
 import { recordLessonVisit } from '#/db/lesson-visit';
 import { auth } from '#/lib/auth';
 import {
   type LessonMaterialResponse,
   lockedResponse,
+  type PlanLockedTabs,
 } from '#/lib/lesson-gating';
 import { evaluateLessonGate } from '#/lib/lesson-gating.server';
 import { partitionQuiz } from '#/lib/lesson-quiz';
@@ -49,6 +51,32 @@ function reportUnaskableQuizQuestions(
         `Unaskable quiz questions on ${lessonSlug}: ${droppedIds.join(', ')}`,
       );
     });
+}
+
+/** Which tabs the material has, and nothing of what is in them. */
+function lockedTabsOf(material: LessonMaterial): PlanLockedTabs | null {
+  if (!material) return null;
+  return {
+    hasQuiz: (material.quiz?.length ?? 0) > 0,
+    hasBodyText: Boolean(material.text),
+    extraTab: material.extraTab,
+  };
+}
+
+/**
+ * The poster for a locked lesson, or null. Never fails the response: the lock
+ * and its reason matter, the picture behind them does not.
+ */
+async function posterOrNull(
+  lessonSlug: string,
+  courseId: number,
+): Promise<string | null> {
+  try {
+    return await getCourseLessonPoster(lessonSlug, courseId);
+  } catch (error) {
+    console.error(`Locked lesson poster failed (${lessonSlug}):`, error);
+    return null;
+  }
 }
 
 /**
@@ -132,15 +160,23 @@ export async function getLessonMaterialHandler(
       const material = await getCourseLessonMaterial(lessonSlug, gate.courseId);
       const withTabs: MaterialPayload = {
         ...locked,
-        tabs: material
-          ? {
-              hasQuiz: (material.quiz?.length ?? 0) > 0,
-              hasBodyText: Boolean(material.text),
-              extraTab: material.extraTab,
-            }
-          : null,
+        tabs: lockedTabsOf(material),
       };
       return Response.json(withTabs);
+    }
+    if (locked?.reason === 'plan-lesson') {
+      // A 3D Airmanship lesson held back: its video's poster with the lock
+      // on it, and the tab strip below, every tab locked (user, 2026-11-30).
+      const [material, poster] = await Promise.all([
+        getCourseLessonMaterial(lessonSlug, gate.courseId),
+        posterOrNull(lessonSlug, gate.courseId),
+      ]);
+      const withPoster: MaterialPayload = {
+        ...locked,
+        tabs: lockedTabsOf(material),
+        poster,
+      };
+      return Response.json(withPoster);
     }
     if (locked) return Response.json(locked);
 
