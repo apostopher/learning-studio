@@ -7,12 +7,14 @@ const {
   getCourseLessonMaterial,
   recordLessonVisit,
   settleProgress,
+  getCourseLessonPoster,
 } = vi.hoisted(() => ({
   getSession: vi.fn(),
   evaluateLessonGate: vi.fn(),
   getCourseLessonMaterial: vi.fn(),
   recordLessonVisit: vi.fn(),
   settleProgress: vi.fn(),
+  getCourseLessonPoster: vi.fn(),
 }));
 
 vi.mock('#/lib/auth', () => ({ auth: { api: { getSession } } }));
@@ -20,6 +22,7 @@ vi.mock('#/lib/lesson-gating.server', () => ({ evaluateLessonGate }));
 vi.mock('#/db/course-lesson-content', () => ({ getCourseLessonMaterial }));
 vi.mock('#/db/lesson-visit', () => ({ recordLessonVisit }));
 vi.mock('#/lib/settle-progress.server', () => ({ settleProgress }));
+vi.mock('#/db/lesson-poster', () => ({ getCourseLessonPoster }));
 
 import { getLessonMaterialHandler } from '../material';
 
@@ -433,5 +436,66 @@ describe('getLessonMaterialHandler on a plan lock', () => {
     getCourseLessonMaterial.mockResolvedValue(null);
     const body = await (await getLessonMaterialHandler(req())).json();
     expect(body).toEqual({ locked: true, reason: 'plan', tabs: null });
+  });
+});
+
+/**
+ * A 3D Airmanship lesson held back whole: the page shows the video's poster
+ * with the lock on it and the tab strip below (user, 2026-11-30), so the
+ * response carries both, and still nothing of the lesson's content.
+ */
+describe('getLessonMaterialHandler on a held-back 3D lesson', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSession.mockResolvedValue({ user: { id: 'u1' } });
+    evaluateLessonGate.mockResolvedValue({
+      ...openGate,
+      lessonLock: { kind: 'plan-locked' },
+      materialLock: { kind: 'plan-locked' },
+    });
+    getCourseLessonMaterial.mockResolvedValue({
+      ...material,
+      quiz: [{ id: 'q1' }],
+      extraTab: 'jobOfTheDay',
+    });
+    getCourseLessonPoster.mockResolvedValue('https://img.example/p.jpg');
+  });
+
+  it('sends the poster and the tab list, and none of the content', async () => {
+    const res = await getLessonMaterialHandler(req());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      locked: true,
+      reason: 'plan-lesson',
+      tabs: { hasQuiz: true, hasBodyText: true, extraTab: 'jobOfTheDay' },
+      poster: 'https://img.example/p.jpg',
+    });
+    expect(body).not.toHaveProperty('material');
+    // The lesson as this course teaches it.
+    expect(getCourseLessonPoster.mock.calls).toEqual([['b', 7]]);
+    expect(recordLessonVisit).not.toHaveBeenCalled();
+  });
+
+  it('still answers the lock when the poster cannot be made', async () => {
+    getCourseLessonPoster.mockRejectedValue(new Error('mux down'));
+    const res = await getLessonMaterialHandler(req());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.reason).toBe('plan-lesson');
+    expect(body.poster).toBeNull();
+    expect(body.tabs).not.toBeNull();
+  });
+
+  it('sends null tabs for a lesson with no material row', async () => {
+    getCourseLessonMaterial.mockResolvedValue(null);
+    getCourseLessonPoster.mockResolvedValue(null);
+    const body = await (await getLessonMaterialHandler(req())).json();
+    expect(body).toEqual({
+      locked: true,
+      reason: 'plan-lesson',
+      tabs: null,
+      poster: null,
+    });
   });
 });

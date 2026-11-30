@@ -138,6 +138,7 @@ export const computeLessonMainState = ({
     return {
       kind: 'locked',
       lessonName: lesson.name,
+      lessonSlug: lesson.slug,
       courseSlug,
       lock: materialData,
     };

@@ -18,6 +18,7 @@ const states: Record<LessonMainState['kind'], LessonMainState> = {
   locked: {
     kind: 'locked',
     lessonName: 'L1',
+    lessonSlug: 'l-1',
     courseSlug: 'c',
     lock: {
       locked: true,

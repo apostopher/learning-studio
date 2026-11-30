@@ -76,6 +76,8 @@ export type LessonMainState =
   | {
       kind: 'locked';
       lessonName: string;
+      /** For the material panel a `plan-lesson` lock shows below the poster. */
+      lessonSlug: string;
       courseSlug: string;
       lock: Extract<
         LockedMaterialResponse,

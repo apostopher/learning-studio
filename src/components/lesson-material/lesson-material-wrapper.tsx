@@ -133,10 +133,13 @@ export const LessonMaterialWrapper = ({
         </LessonDebriefSection>
       ) : null;
     case 'locked':
-      // A paid lesson on a free seat, or a video not yet watched: the whole
-      // tab strip, each tab locked and saying why.
+      // A paid lesson on a free seat, a video not yet watched, or a 3D
+      // Airmanship lesson held back whole: the whole tab strip, each tab
+      // locked and saying why.
       if (
-        (state.lock.reason === 'plan' || state.lock.reason === 'video') &&
+        (state.lock.reason === 'plan' ||
+          state.lock.reason === 'video' ||
+          state.lock.reason === 'plan-lesson') &&
         state.lock.tabs
       ) {
         return (
@@ -148,6 +151,9 @@ export const LessonMaterialWrapper = ({
           />
         );
       }
+      // A held-back lesson with no material: the poster above already says
+      // why, so there is nothing to add.
+      if (state.lock.reason === 'plan-lesson') return null;
       return <MaterialLocked lock={state.lock} courseSlug={courseSlug} />;
     case 'ready':
       return (

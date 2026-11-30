@@ -76,3 +76,26 @@ describe('PlanLockedMaterial', () => {
     expect(screen.queryByRole('tab', { name: /Quiz/ })).toBeNull();
   });
 });
+
+describe('PlanLockedMaterial for a held-back 3D lesson', () => {
+  it('locks every tab and says to contact ITPS behind each', () => {
+    render(
+      <PlanLockedMaterial
+        reason="plan-lesson"
+        tabs={tabs}
+        courseSlug="c"
+        transcriptUsable={false}
+      />,
+    );
+    const names = screen.getAllByRole('tab').map((tab) => tab.textContent);
+    expect(names.length).toBeGreaterThan(1);
+    expect(names.every((name) => name?.endsWith(', locked'))).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: /Quiz/ }));
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('Quiz locked');
+    expect(panel.textContent).toContain(
+      'Contact ITPS if you want to get 3D certified.',
+    );
+    expect(panel.textContent).not.toContain('paid plan');
+  });
+});

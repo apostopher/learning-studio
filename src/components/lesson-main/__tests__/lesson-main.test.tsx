@@ -86,6 +86,7 @@ describe('LessonMain', () => {
         state={{
           kind: 'locked',
           lessonName: 'Lesson Three',
+          lessonSlug: 'lesson-three',
           courseSlug: 'course-one',
           lock: {
             locked: true,
@@ -112,24 +113,61 @@ describe('LessonMain', () => {
     );
   });
 
-  it('says a plan-locked lesson comes with the paid plan, with no player', () => {
-    render(
+  it('shows a held-back 3D lesson as its poster with the lock on it, and the tabs below', () => {
+    const { container } = render(
       <LessonMain
         state={{
           kind: 'locked',
           lessonName: 'Pitch',
+          lessonSlug: 'pitch',
           courseSlug: 'course-one',
-          lock: { locked: true, reason: 'plan-lesson' },
+          lock: {
+            locked: true,
+            reason: 'plan-lesson',
+            tabs: null,
+            poster: 'https://img.example/pitch.jpg',
+          },
         }}
       />,
     );
+    // No player: nothing of the lesson plays.
     expect(screen.queryByRole('region', { name: 'Video player' })).toBeNull();
+    expect(container.querySelector('video')).toBeNull();
+    // The poster, with the reason on it.
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(
+      'https://img.example/pitch.jpg',
+    );
     const status = screen.getByRole('status');
     expect(status.textContent).toContain('Pitch is locked');
     expect(status.textContent).toContain(
       'Contact ITPS if you want to get 3D certified.',
     );
     expect(screen.queryByRole('link')).toBeNull();
+    // The material panel mounts for this lesson, to draw its locked tabs.
+    expect(screen.getByTestId('lesson-material').textContent).toBe(
+      'pitch:course-one',
+    );
+  });
+
+  it('draws a held-back 3D lesson with no poster on the plain player surface', () => {
+    const { container } = render(
+      <LessonMain
+        state={{
+          kind: 'locked',
+          lessonName: 'Pitch',
+          lessonSlug: 'pitch',
+          courseSlug: 'course-one',
+          lock: {
+            locked: true,
+            reason: 'plan-lesson',
+            tabs: null,
+            poster: null,
+          },
+        }}
+      />,
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('status').textContent).toContain('Pitch is locked');
   });
 
   it('renders the player when state.kind is ready with fetching video', () => {

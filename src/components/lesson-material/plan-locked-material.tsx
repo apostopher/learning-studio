@@ -3,12 +3,16 @@ import { Lock } from 'lucide-react';
 import { ScrollArea } from '#/components/scroll-area';
 import type { PlanLockedTabs } from '#/lib/lesson-gating';
 import { computeMaterialTabs } from './compute-material-tabs';
+import { FlagshipLockedNotice } from './parts/flagship-locked-notice';
 import { PlanLockedNotice } from './parts/plan-locked-notice';
 import { VideoLockedNotice } from './parts/video-locked-notice';
 
 type PlanLockedMaterialProps = {
-  /** Why every tab is locked: the paid plan, or the video not yet watched. */
-  reason: 'plan' | 'video';
+  /**
+   * Why every tab is locked: the paid plan, the video not yet watched, or a
+   * 3D Airmanship lesson held back whole (`plan-lesson`).
+   */
+  reason: 'plan' | 'video' | 'plan-lesson';
   tabs: PlanLockedTabs;
   courseSlug: string;
   /** The video has a caption transcript — decides the Debrief tab, as for anyone. */
@@ -69,6 +73,8 @@ export const PlanLockedMaterial = ({
         >
           {reason === 'plan' ? (
             <PlanLockedNotice subject={tab.label} />
+          ) : reason === 'plan-lesson' ? (
+            <FlagshipLockedNotice subject={tab.label} />
           ) : (
             <VideoLockedNotice subject={tab.label} />
           )}

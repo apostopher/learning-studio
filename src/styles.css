@@ -807,6 +807,44 @@
     backdrop-filter: blur(10px);
   }
 
+  /* A lesson held back whole (LockedLessonPoster): its poster in the player's
+     frame, and the lock on a scrim dark enough for the player's light text
+     over the brightest frame. */
+  .video-player .vp-locked-poster {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    object-fit: cover;
+  }
+
+  .video-player .vp-locked-scrim {
+    position: absolute;
+    inset: 0;
+    overflow-block: auto;
+    overflow-y: auto; /* overflow-block is not yet supported everywhere */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--spacing) * 4);
+    background: color-mix(in oklab, var(--color-gray-12) 72%, transparent);
+  }
+
+  .dark .video-player .vp-locked-scrim {
+    background: color-mix(in oklab, var(--color-gray-1) 72%, transparent);
+  }
+
+  .video-player .vp-locked-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--spacing) * 12);
+    block-size: calc(var(--spacing) * 12);
+    border-radius: 9999px;
+    background: color-mix(in oklab, currentColor 16%, transparent);
+  }
+
   .video-player .vp-preview-ended-content {
     margin-block: auto;
     inline-size: min(100%, 36rem);

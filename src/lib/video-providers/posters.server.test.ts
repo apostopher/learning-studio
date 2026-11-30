@@ -65,6 +65,22 @@ describe('buildLessonPosters', () => {
     );
   });
 
+  it('signs and asks for the width it is given, for the lesson page', async () => {
+    const posters = await buildLessonPosters({
+      courseId: 7,
+      lessons: [{ id: 1, provider: 'mux', ref: 'playback123' }],
+      loadCredentials: credsFor({ mux: muxCreds }),
+      width: '1280',
+    });
+
+    expect(signPlaybackId.mock.calls[0]?.[1]).toMatchObject({
+      params: { width: '1280' },
+    });
+    expect(posters[1]).toBe(
+      'https://image.mux.com/playback123/thumbnail.jpg?width=1280&token=thumb-token',
+    );
+  });
+
   it('asks Mux for no particular time, so it picks mid-video', async () => {
     // time=0 on a talking-head video is a black frame or a title card.
     const posters = await buildLessonPosters({

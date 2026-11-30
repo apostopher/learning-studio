@@ -303,7 +303,12 @@ describe('computeLessonMainState', () => {
       lessonSlug: 'l-1',
       video: { data: undefined, isError: false },
       material: {
-        data: { locked: true, reason: 'plan-lesson' },
+        data: {
+          locked: true,
+          reason: 'plan-lesson',
+          tabs: null,
+          poster: 'https://img.example/p.jpg',
+        },
         isLoading: false,
       },
       onRetryCourse,
@@ -311,7 +316,12 @@ describe('computeLessonMainState', () => {
     });
     expect(state).toMatchObject({
       kind: 'locked',
-      lock: { locked: true, reason: 'plan-lesson' },
+      lessonSlug: 'l-1',
+      lock: {
+        locked: true,
+        reason: 'plan-lesson',
+        poster: 'https://img.example/p.jpg',
+      },
     });
   });
 
