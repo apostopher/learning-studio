@@ -56,11 +56,16 @@ export function describeOutstanding(
   return `${actions.slice(0, -1).join(', ')}, and ${actions[actions.length - 1]}`;
 }
 
+/** Why a free seat cannot open a 3D Airmanship lesson, and what would. */
+export const PLAN_LESSON_SENTENCE =
+  'Contact ITPS if you want to get 3D certified.';
+
 /** One sentence: why the pilot is locked out and exactly what unlocks it. */
 export function lessonLockSentence(
   lock: Exclude<LessonLock, { kind: 'open' }>,
   courseSlug: string,
 ): string {
+  if (lock.kind === 'plan-locked') return PLAN_LESSON_SENTENCE;
   if (lock.kind === 'lesson-locked') {
     const todo = describeOutstanding(lock.outstanding, courseSlug);
     return todo

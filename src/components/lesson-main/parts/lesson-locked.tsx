@@ -1,11 +1,14 @@
 import { Lock } from 'lucide-react';
 import type { LockedMaterialResponse } from '#/lib/lesson-gating';
-import { lessonLockSentence } from '#/lib/lock-copy';
+import { lessonLockSentence, PLAN_LESSON_SENTENCE } from '#/lib/lock-copy';
 
 type LessonLockedProps = {
   lessonName: string;
   courseSlug: string;
-  lock: Extract<LockedMaterialResponse, { reason: 'lesson' | 'module' }>;
+  lock: Extract<
+    LockedMaterialResponse,
+    { reason: 'lesson' | 'module' | 'plan-lesson' }
+  >;
 };
 
 /**
@@ -20,12 +23,15 @@ export const LessonLocked = ({
   courseSlug,
   lock,
 }: LessonLockedProps) => {
-  const sentence = lessonLockSentence(
-    lock.reason === 'lesson'
-      ? { kind: 'lesson-locked', ...lock.blockedBy }
-      : { kind: 'module-locked', ...lock.blockedBy },
-    courseSlug,
-  );
+  const sentence =
+    lock.reason === 'plan-lesson'
+      ? PLAN_LESSON_SENTENCE
+      : lessonLockSentence(
+          lock.reason === 'lesson'
+            ? { kind: 'lesson-locked', ...lock.blockedBy }
+            : { kind: 'module-locked', ...lock.blockedBy },
+          courseSlug,
+        );
   return (
     // biome-ignore lint/a11y/useSemanticElements: role=status is the live-region semantic; <output> would carry irrelevant form-control semantics
     <section

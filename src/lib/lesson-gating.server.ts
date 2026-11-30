@@ -4,6 +4,7 @@ import { getCourseProgress } from '#/db/course-progress';
 import { seatPlanForCourse } from '#/db/course-roster-access';
 import { getLessonInCourse, isSubscribedToCourse } from '#/db/lesson-access';
 import { getCurrentLevel } from '#/db/user-levels';
+import { FLAGSHIP_COURSE_SLUG } from '#/lib/flagship-course';
 import {
   evaluateLessonLock,
   evaluateMaterialLock,
@@ -13,6 +14,7 @@ import {
 import { gateProgress, toGateCourse } from '#/lib/lesson-gating-inputs';
 import {
   filterCourseToLevel,
+  isFlagshipLesson,
   isLessonArchivable,
   isLessonOpenAtLevel,
 } from '#/lib/level-visibility';
@@ -186,6 +188,28 @@ export async function evaluateLessonGate({
     throw new Error(
       `Lesson ${lessonSlug} missing from course payload for ${course.courseSlug}`,
     );
+  }
+
+  // A free seat on a 3D Airmanship lesson: locked outright, video and all
+  // (user, 2026-11-30) — not the 15-second preview a free seat gets on a
+  // paid lesson of the course's own. Before the level checks, so a free
+  // pilot at any level, or none, gets this one answer. Every endpoint that
+  // requires `lessonLock` open refuses it.
+  if (
+    plan === 'free' &&
+    course.courseSlug !== FLAGSHIP_COURSE_SLUG &&
+    isFlagshipLesson(target)
+  ) {
+    return {
+      ...course,
+      isAdmin: false,
+      subscribed,
+      level,
+      outOfTier: null,
+      lessonLock: { kind: 'plan-locked' },
+      materialLock: { kind: 'plan-locked' },
+      videoPreviewSeconds: null,
+    };
   }
 
   // Open, not merely required: an optional lesson (another tier's) is the

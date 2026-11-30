@@ -16,6 +16,8 @@ type LessonListProps = {
   activeLessonSlug: string | null;
   lessonPercents: Record<string, number>;
   lessonLocks: Record<string, LessonLock>;
+  /** See CourseSidebarProps.lockReasonsHidden. */
+  lockReasonsHidden?: boolean;
   lessonRings?: Record<string, LessonRing>;
 };
 
@@ -26,6 +28,7 @@ export const LessonList = ({
   activeLessonSlug,
   lessonPercents,
   lessonLocks,
+  lockReasonsHidden,
   lessonRings,
 }: LessonListProps) => (
   <ul className="flex flex-col gap-sidebar-row-gap py-sidebar-row-block">
@@ -40,6 +43,7 @@ export const LessonList = ({
           progressPercent={lessonPercents[lesson.slug] ?? 0}
           ring={lessonRings?.[lesson.slug]}
           lock={lessonLocks[lesson.slug]}
+          reasonHidden={lockReasonsHidden}
         />
       </li>
     ))}

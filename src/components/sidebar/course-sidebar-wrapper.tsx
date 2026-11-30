@@ -6,6 +6,7 @@ import { useMyLevel } from '#/data-hooks/use-my-level';
 import { useMyOffering } from '#/data-hooks/use-my-offering';
 import { courseDetailsAtomFamily } from '#/hooks/data/use-course-details';
 import { msUntil } from '#/lib/debrief-schedule';
+import type { LessonLock } from '#/lib/lesson-gating';
 import { LEVEL_LABELS } from '#/lib/level-labels';
 import {
   courseHasAvailableLessons,
@@ -41,6 +42,8 @@ const sidebarTickAtom = atom(0);
 
 /** Flips true once the client has mounted; see `mounted` in the container. */
 const sidebarMountedAtom = atom(false);
+
+const PLAN_LOCK: LessonLock = { kind: 'plan-locked' };
 
 type LessonLike = {
   slug: string;
@@ -124,6 +127,16 @@ export const CourseSidebarWrapper = ({
     !!detailsQuery.data &&
     !levelQuery.data &&
     !levelQuery.isError;
+
+  // A free seat (every seat on this course free) sees exactly the tree a paid
+  // seat at its level sees; only lock icons differ (user, 2026-11-30): its 3D
+  // Airmanship lessons are locked outright, and its rows' reason sentences
+  // are for screen readers only. Waited for like the level, so the icons
+  // never pop in after the rows. A failed offering query draws the paid
+  // look: the server still refuses.
+  const freeSeat = !viewingAsAuthor && offeringQuery.data?.plan === 'free';
+  const offeringPending =
+    !viewingAsAuthor && !!detailsQuery.data && offeringQuery.isPending === true;
 
   // Server-aggregated progress → the slug-keyed / moduleId-keyed maps the
   // sidebar renders. Replaces the old client-side jotai aggregation.
@@ -216,7 +229,7 @@ export const CourseSidebarWrapper = ({
   }, [detailsQuery.data, progressQuery.data, levelQuery.data, viewingAsAuthor]);
 
   const derived = useMemo(() => {
-    if (detailsQuery.isLoading || levelPending)
+    if (detailsQuery.isLoading || levelPending || offeringPending)
       return { status: 'loading' as const };
     if (detailsQuery.isError || shownDetails == null)
       return { status: 'error' as const };
@@ -279,6 +292,7 @@ export const CourseSidebarWrapper = ({
     viewingAsAuthor,
     detailsQuery.data,
     courseSlug,
+    offeringPending,
   ]);
 
   if (derived.status === 'loading' || derived.status === 'error') {
@@ -292,6 +306,21 @@ export const CourseSidebarWrapper = ({
       />
     );
   }
+
+  // A free seat's 3D Airmanship rows carry the plan lock the server applies
+  // (`evaluateLessonGate`), so each shows its lock icon. Not over the
+  // no-level names-only list, which has no rows to lock.
+  const shownLocks: Record<string, LessonLock> =
+    freeSeat && !derived.flagshipLocked
+      ? {
+          ...lessonLocks,
+          ...Object.fromEntries(
+            derived.flagshipModules.flatMap((mod) =>
+              mod.lessons.map((lesson) => [lesson.slug, PLAN_LOCK] as const),
+            ),
+          ),
+        }
+      : lessonLocks;
 
   return (
     <CourseSidebar
@@ -307,7 +336,11 @@ export const CourseSidebarWrapper = ({
       lessonPercents={lessonPercents}
       modulePercents={modulePercents}
       coursePercent={coursePercent}
-      lessonLocks={lessonLocks}
+      lessonLocks={shownLocks}
+      // A free seat cannot finish a paid lesson, so its rows lock in order
+      // from there on; it gets the lock icons without a sentence under each
+      // row (user, 2026-11-30). An author's rows never lock.
+      lockReasonsHidden={freeSeat}
       lessonRings={lessonRings}
       level={
         viewingAsAuthor || !levelQuery.data || levelQuery.data.level === null

@@ -50,6 +50,12 @@ type CourseSidebarProps = {
   modulePercents?: Record<number, number>;
   coursePercent?: number;
   lessonLocks?: Record<string, LessonLock>;
+  /**
+   * Draw locked rows with the lock icon only, the reason sentence kept for
+   * screen readers: a free seat, whose rows lock in order because it cannot
+   * finish a paid lesson (user, 2026-11-30).
+   */
+  lockReasonsHidden?: boolean;
   lessonRings?: Record<string, LessonRing>;
   /** See CourseSidebarHeaderProps — absent/null means no badge. */
   level?: string | null;
@@ -98,6 +104,7 @@ export const CourseSidebar = ({
   modulePercents,
   coursePercent,
   lessonLocks,
+  lockReasonsHidden,
   lessonRings,
   level,
   offeringLabel,
@@ -169,6 +176,7 @@ export const CourseSidebar = ({
                   lessonPercents={lessonPercents ?? {}}
                   modulePercents={modulePercents ?? {}}
                   lessonLocks={lessonLocks ?? {}}
+                  lockReasonsHidden={lockReasonsHidden}
                   lessonRings={lessonRings}
                 />
                 {flagshipGroup &&
@@ -209,6 +217,7 @@ export const CourseSidebar = ({
                           lessonPercents={lessonPercents ?? {}}
                           modulePercents={modulePercents ?? {}}
                           lessonLocks={lessonLocks ?? {}}
+                          lockReasonsHidden={lockReasonsHidden}
                           lessonRings={lessonRings}
                         />
                       )}

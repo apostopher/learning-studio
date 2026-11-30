@@ -23,6 +23,13 @@ type LessonLinkProps = {
   ring?: LessonRing;
   /** Absent or `{ kind: 'open' }` renders the row with no lock affordance. */
   lock?: LessonLock;
+  /**
+   * Show the lock icon but not the reason sentence, which stays in the row's
+   * accessible name (screen-reader-only): a free seat's rows (user,
+   * 2026-11-30). The reason must still reach assistive tech, or the row reads
+   * as an unexplained lock.
+   */
+  reasonHidden?: boolean;
 };
 
 /**
@@ -46,6 +53,7 @@ export const LessonLink = ({
   progressPercent,
   ring,
   lock,
+  reasonHidden = false,
 }: LessonLinkProps) => {
   const reason = lock ? lockReason(lock, courseSlug) : null;
 
@@ -81,7 +89,9 @@ export const LessonLink = ({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="break-words">{lesson.name}</span>
         {reason ? (
-          <span className="text-xs text-tertiary">{reason}</span>
+          <span className={reasonHidden ? 'sr-only' : 'text-xs text-tertiary'}>
+            {reason}
+          </span>
         ) : null}
       </span>
       {reason ? <LessonLockIcon /> : null}

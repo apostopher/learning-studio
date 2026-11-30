@@ -31,6 +31,8 @@ type ModuleItemProps = {
   modulePercent: number;
   lessonPercents: Record<string, number>;
   lessonLocks: Record<string, LessonLock>;
+  /** See CourseSidebarProps.lockReasonsHidden. */
+  lockReasonsHidden?: boolean;
   lessonRings?: Record<string, LessonRing>;
 };
 
@@ -68,6 +70,7 @@ export const ModuleItem = ({
   modulePercent,
   lessonPercents,
   lessonLocks,
+  lockReasonsHidden,
   lessonRings,
 }: ModuleItemProps) => (
   <Accordion.Item value={module.slug} className="flex flex-col">
@@ -123,6 +126,7 @@ export const ModuleItem = ({
                 activeLessonSlug={activeLessonSlug}
                 lessonPercents={lessonPercents}
                 lessonLocks={lessonLocks}
+                lockReasonsHidden={lockReasonsHidden}
                 lessonRings={lessonRings}
               />
             </motion.div>

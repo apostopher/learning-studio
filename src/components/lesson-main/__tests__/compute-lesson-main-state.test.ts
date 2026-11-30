@@ -295,6 +295,26 @@ describe('computeLessonMainState', () => {
     });
   });
 
+  it('locks the whole page, player included, when the lesson is held back for the paid plan', () => {
+    const state = computeLessonMainState({
+      course: { data: baseCourse, isLoading: false, isError: false },
+      courseSlug: 'course-1',
+      moduleSlug: 'm-1',
+      lessonSlug: 'l-1',
+      video: { data: undefined, isError: false },
+      material: {
+        data: { locked: true, reason: 'plan-lesson' },
+        isLoading: false,
+      },
+      onRetryCourse,
+      onRetryVideo,
+    });
+    expect(state).toMatchObject({
+      kind: 'locked',
+      lock: { locked: true, reason: 'plan-lesson' },
+    });
+  });
+
   it('does not lock the page for a video-only gate', () => {
     const state = computeLessonMainState({
       course: { data: baseCourse, isLoading: false, isError: false },

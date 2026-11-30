@@ -112,6 +112,26 @@ describe('LessonMain', () => {
     );
   });
 
+  it('says a plan-locked lesson comes with the paid plan, with no player', () => {
+    render(
+      <LessonMain
+        state={{
+          kind: 'locked',
+          lessonName: 'Pitch',
+          courseSlug: 'course-one',
+          lock: { locked: true, reason: 'plan-lesson' },
+        }}
+      />,
+    );
+    expect(screen.queryByRole('region', { name: 'Video player' })).toBeNull();
+    const status = screen.getByRole('status');
+    expect(status.textContent).toContain('Pitch is locked');
+    expect(status.textContent).toContain(
+      'Contact ITPS if you want to get 3D certified.',
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('renders the player when state.kind is ready with fetching video', () => {
     // ready+fetching uses the pure VideoPlayer (no container), so we don't
     // hit the project's vitest hook-resolution issue with VideoPlayerContainer.
